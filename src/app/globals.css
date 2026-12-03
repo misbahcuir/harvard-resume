@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* Resume fonts (metric-compatible with Calibri, Times New Roman, Garamond, Arial) */
+@import "@fontsource/carlito/400.css";
+@import "@fontsource/carlito/400-italic.css";
+@import "@fontsource/carlito/700.css";
+@import "@fontsource/carlito/700-italic.css";
+@import "@fontsource/tinos/400.css";
+@import "@fontsource/tinos/400-italic.css";
+@import "@fontsource/tinos/700.css";
+@import "@fontsource/tinos/700-italic.css";
+@import "@fontsource/arimo/400.css";
+@import "@fontsource/arimo/400-italic.css";
+@import "@fontsource/arimo/700.css";
+@import "@fontsource/arimo/700-italic.css";
+@import "@fontsource/eb-garamond/400.css";
+@import "@fontsource/eb-garamond/400-italic.css";
+@import "@fontsource/eb-garamond/700.css";
+@import "@fontsource/eb-garamond/700-italic.css";
+
+@theme inline {
+  --color-paper: #faf8f7;
+  --color-paper-deep: #f3eeeb;
+  --color-ink: #1c1917;
+  --color-ink-soft: #57534e;
+  --color-line: #ebe4e1;
+  --color-crimson: #a51c30;
+  --color-crimson-dark: #861425;
+  --color-crimson-soft: #f6e7e9;
+  --font-sans: var(--font-google-sans), system-ui, sans-serif;
+  --font-display: var(--font-google-sans), system-ui, sans-serif;
+  --font-hero: var(--font-jakarta), var(--font-google-sans), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.resume-sheet b {
+  font-weight: 700;
+}
+
+.paper-shadow {
+  box-shadow:
+    0 1px 2px rgb(28 25 23 / 0.06),
+    0 8px 24px -8px rgb(28 25 23 / 0.18),
+    0 24px 48px -24px rgb(28 25 23 / 0.2);
+}
+
+.grain {
+  background-image: radial-gradient(rgb(28 25 23 / 0.05) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Soft colour washes behind the hero */
+.hero-wash {
+  background:
+    radial-gradient(40rem 22rem at 18% 12%, rgb(165 28 48 / 0.08), transparent 70%),
+    radial-gradient(36rem 24rem at 85% 8%, rgb(251 191 136 / 0.14), transparent 70%),
+    radial-gradient(42rem 26rem at 50% 70%, rgb(199 210 254 / 0.18), transparent 70%);
+}
+
+/* Rich text fields in the editor */
+.rt-field b,
+.rt-field strong {
+  font-weight: 700;
+}
+.rt-field i,
+.rt-field em {
+  font-style: italic;
+}
+.rt-field [data-bullet="1"],
+.rt-all > div {
+  position: relative;
+  padding-left: 1.1em;
+}
+.rt-field [data-bullet="1"]::before,
+.rt-all > div::before {
+  content: "•";
+  position: absolute;
+  left: 0.2em;
+  color: var(--color-crimson);
+  font-weight: 700;
+}
