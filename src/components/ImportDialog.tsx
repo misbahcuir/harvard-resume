@@ -255,7 +255,7 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                     <p className="flex items-center gap-2 font-medium text-emerald-900">
                       {step.ai === "done" ? <Sparkles size={18} /> : <CheckCircle2 size={18} />}
-                      {step.ai === "done" ? "Improved with AI: " : ""}Found {step.summary.sections.length} sections
+                      {step.ai === "done" ? "Improved with AI: " : ""}Found {step.summary.sections.length} {step.summary.sections.length === 1 ? "section" : "sections"}
                       {step.summary.name ? ` for ${step.summary.name}` : ""}
                     </p>
                     <ul className="mt-2 flex flex-wrap gap-1.5">
