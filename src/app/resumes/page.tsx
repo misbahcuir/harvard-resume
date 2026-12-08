@@ -3,8 +3,9 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Copy, FileUp, Plus, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ScaledSheet } from "@/components/resume/ScaledSheet";
+import { MobileNav } from "@/components/MobileNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ImportDialog } from "@/components/ImportDialog";
@@ -22,6 +23,27 @@ export default function ResumesPage() {
   const [choosing, setChoosing] = useState(false);
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Links from the app's bottom bar / home-screen shortcuts: ?new=1 opens the template chooser, ?convert=1 the CV import
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const wantsNew = q.has("new");
+    const wantsConvert = q.has("convert");
+    if (!wantsNew && !wantsConvert) return;
+    window.history.replaceState(null, "", "/resumes");
+    // Deferred so the state update happens outside the effect body
+    queueMicrotask(() => (wantsNew ? setChoosing(true) : setImporting(true)));
+  }, []);
+  useEffect(() => {
+    const onAction = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === "new") {
+        setChoosing(true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else setImporting(true);
+    };
+    window.addEventListener("crimson:action", onAction);
+    return () => window.removeEventListener("crimson:action", onAction);
+  }, []);
 
   const open = (id: string) => {
     setActive(id);
@@ -41,21 +63,27 @@ export default function ResumesPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-6 sm:px-6 sm:pt-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-hero text-4xl font-bold tracking-[-0.03em]">My resumes</h1>
+            <h1 className="font-hero text-3xl font-bold tracking-[-0.03em] sm:text-4xl">My resumes</h1>
             <p className="mt-2 text-sm text-ink-soft">Saved in this browser only. Clearing your browser data will remove them.</p>
           </div>
-          <div className="flex gap-2">
+          {/* Phones: New resume full width on top, the other two side by side */}
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && onImport(e.target.files[0])} />
-            <Button variant="ghost" onClick={() => fileRef.current?.click()} title="Restore a .json backup made with this site">
+            <Button
+              variant="ghost"
+              onClick={() => fileRef.current?.click()}
+              title="Restore a .json backup made with this site"
+              className="order-3 whitespace-nowrap border border-line bg-white px-3 sm:border-transparent sm:bg-transparent sm:order-none sm:px-4"
+            >
               <Upload size={16} /> Restore backup
             </Button>
-            <Button onClick={() => setImporting(true)}>
+            <Button onClick={() => setImporting(true)} className="order-2 whitespace-nowrap px-3 sm:order-none sm:px-4">
               <FileUp size={16} /> Convert my CV
             </Button>
-            <Button variant="primary" onClick={() => setChoosing(true)}>
+            <Button variant="primary" onClick={() => setChoosing(true)} className="order-1 col-span-2 h-12 whitespace-nowrap sm:order-none sm:col-span-1 sm:h-10">
               <Plus size={16} /> New resume
             </Button>
           </div>
@@ -92,7 +120,7 @@ export default function ResumesPage() {
             </Button>
           </div>
         ) : (
-          <motion.div layout className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <motion.div layout className="mt-6 grid grid-cols-2 gap-x-3 gap-y-5 sm:mt-10 sm:gap-6 lg:grid-cols-4">
             <AnimatePresence>
               {[...resumes]
                 .sort((a, b) => b.updatedAt - a.updatedAt)
@@ -105,19 +133,19 @@ export default function ResumesPage() {
                     exit={{ opacity: 0, scale: 0.9 }}
                     className="group"
                   >
-                    <button onClick={() => open(r.id)} className="block w-full rounded-lg bg-paper-deep p-4 transition hover:bg-crimson-soft">
+                    <button onClick={() => open(r.id)} className="block w-full rounded-2xl bg-paper-deep p-2.5 transition hover:bg-crimson-soft active:scale-[0.98] sm:rounded-lg sm:p-4">
                       <div className="paper-shadow overflow-hidden rounded-sm transition group-hover:-translate-y-1">
                         <ScaledSheet resume={r} clip />
                       </div>
                     </button>
-                    <div className="mt-3 flex items-start justify-between gap-2">
+                    <div className="mt-2 flex flex-col gap-1 sm:mt-3 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
                       <button onClick={() => open(r.id)} className="min-w-0 text-left">
-                        <span className="block truncate font-medium">{r.personal.fullName || r.name}</span>
-                        <span className="text-xs text-ink-soft">
-                          {TEMPLATES[r.templateId].name} · edited {new Date(r.updatedAt).toLocaleDateString()}
+                        <span className="block truncate text-sm font-medium sm:text-base">{r.personal.fullName || r.name}</span>
+                        <span className="block truncate text-xs text-ink-soft">
+                          {TEMPLATES[r.templateId].name} · {new Date(r.updatedAt).toLocaleDateString()}
                         </span>
                       </button>
-                      <div className="flex shrink-0">
+                      <div className="-ml-2 flex shrink-0 sm:ml-0">
                         <IconButton label="Duplicate" onClick={() => duplicate(r.id)}>
                           <Copy size={15} />
                         </IconButton>
@@ -137,6 +165,7 @@ export default function ResumesPage() {
         )}
       </main>
       <SiteFooter />
+      <MobileNav />
       <StartDialog templateId={picked} onClose={() => setPicked(null)} />
       <ImportDialog open={importing} onClose={() => setImporting(false)} />
     </>

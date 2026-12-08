@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MobileNav } from "@/components/MobileNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
@@ -30,6 +31,7 @@ export default function NotFound() {
         </nav>
       </main>
       <SiteFooter />
+      <MobileNav />
     </>
   );
 }

@@ -86,22 +86,22 @@ export function Landing() {
       </section>
 
       {/* ───────────── Features ───────────── */}
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
         <motion.h2 {...reveal()} className="text-center font-hero text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
           Everything you need to apply
         </motion.h2>
         <motion.p {...reveal(0.05)} className="mx-auto mt-3 max-w-lg text-center text-ink-soft">
           Built around the resume and CV formats Harvard&apos;s career advisors recommend.
         </motion.p>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4 lg:grid-cols-4">
           {FEATURES.map((f, i) => (
             <motion.div
               key={f.title}
               {...reveal((i % 4) * 0.05)}
-              className="rounded-2xl border border-line bg-white p-5 transition hover:border-ink/15 hover:shadow-[0_14px_32px_-18px_rgb(28_25_23/0.25)]"
+              className="rounded-2xl border border-line bg-white p-4 transition sm:p-5 hover:border-ink/15 hover:shadow-[0_14px_32px_-18px_rgb(28_25_23/0.25)]"
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-paper text-ink">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-paper text-ink">
                   <f.icon size={18} />
                 </span>
                 <div>
@@ -109,7 +109,7 @@ export function Landing() {
                   <p className="text-xs text-ink-soft">{f.tag}</p>
                 </div>
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-ink-soft">{f.text}</p>
+              <p className="mt-2 text-[13px] leading-relaxed text-ink-soft sm:mt-3 sm:text-sm">{f.text}</p>
             </motion.div>
           ))}
         </div>

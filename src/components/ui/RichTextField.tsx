@@ -209,7 +209,8 @@ export function RichTextField({
     }
   };
 
-  const btn = "inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-md px-1.5 text-xs font-medium text-ink-soft transition hover:bg-ink/5 hover:text-ink";
+  const btn =
+    "inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-medium text-ink-soft transition hover:bg-ink/5 hover:text-ink active:bg-ink/10 sm:h-7 sm:min-w-7 sm:px-1.5";
 
   return (
     <div>
@@ -220,7 +221,7 @@ export function RichTextField({
           focused ? "border-crimson ring-2 ring-crimson/15" : "border-line",
         )}
       >
-        <div className="flex flex-wrap items-center gap-0.5 border-b border-line/70 px-1.5 py-1">
+        <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto border-b border-line/70 px-1.5 py-1 sm:flex-wrap sm:overflow-visible">
           <button type="button" className={btn} title="Bold (⌘B)" aria-label="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => exec("bold")}>
             <Bold size={14} strokeWidth={2.6} />
           </button>
@@ -237,7 +238,7 @@ export function RichTextField({
               <CornerDownRight size={14} /> Right side
             </button>
           )}
-          {chips.length > 0 && <span className="mx-1 h-4 w-px bg-line" />}
+          {chips.length > 0 && <span className="mx-1 h-4 w-px shrink-0 bg-line" />}
           {chips.map((c) => (
             <button key={c.label} type="button" className={clsx(btn, "border border-dashed border-line")} onMouseDown={(e) => e.preventDefault()} onClick={() => addChip(c)}>
               <Plus size={12} /> {c.label}
@@ -246,7 +247,7 @@ export function RichTextField({
         </div>
         <div className="relative">
           {!value.trim() && !focused && placeholder && (
-            <div className="pointer-events-none absolute inset-0 whitespace-pre-line px-3 py-2 text-sm leading-relaxed text-ink-soft/60">{placeholder}</div>
+            <div className="pointer-events-none absolute inset-0 whitespace-pre-line px-3 py-2 text-base leading-relaxed text-ink-soft/60 sm:text-sm">{placeholder}</div>
           )}
           <div
             ref={ref}

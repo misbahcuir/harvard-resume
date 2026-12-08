@@ -22,7 +22,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/resumes"
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-line bg-white px-2.5 py-2 font-medium sm:gap-2 sm:px-3 transition hover:border-ink/20"
+            className="hidden items-center gap-1.5 whitespace-nowrap rounded-xl md:inline-flex border border-line bg-white px-2.5 py-2 font-medium sm:gap-2 sm:px-3 transition hover:border-ink/20"
           >
             <FolderOpen size={15} className="text-ink-soft" />
             <span>My resumes</span>

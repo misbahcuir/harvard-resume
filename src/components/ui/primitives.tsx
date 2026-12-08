@@ -56,7 +56,7 @@ export function IconButton({ label, className, ...props }: ButtonHTMLAttributes<
       aria-label={label}
       title={label}
       className={clsx(
-        "inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-soft transition hover:bg-ink/5 hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent",
+        "inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft active:bg-ink/10 sm:h-8 sm:w-8 sm:rounded-md transition hover:bg-ink/5 hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent",
         className,
       )}
       {...props}

@@ -28,7 +28,7 @@ export function ConvertSection({ onFile }: { onFile: (f: File | null) => void })
   const after = useMemo(() => sampleResume("classic", { stable: true }), []);
 
   return (
-    <section id="convert" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 lg:py-24">
+    <section id="convert" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20 lg:py-24">
       <motion.div {...reveal()} className="mx-auto max-w-2xl text-center">
         <p className="inline-flex items-center gap-2 rounded-full bg-crimson-soft px-3 py-1 text-xs font-semibold text-crimson">
           <Sparkles size={13} /> Already have a CV?

@@ -41,12 +41,16 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   formatDetection: { telephone: false, email: false, address: false },
+  // Installed on a phone's home screen, it opens full screen like an app
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   themeColor: "#a51c30",
   width: "device-width",
   initialScale: 1,
+  // Draw under the notch / home indicator; padding uses env(safe-area-inset-*)
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

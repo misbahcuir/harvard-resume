@@ -74,7 +74,7 @@ export function TemplateGallery({ onUse }: { onUse: (id: TemplateId) => void }) 
   ];
 
   return (
-    <section id="templates" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 lg:py-24">
+    <section id="templates" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20 lg:py-24">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -96,7 +96,7 @@ export function TemplateGallery({ onUse }: { onUse: (id: TemplateId) => void }) 
       </motion.div>
 
       {/* Thumbnail strip */}
-      <div role="tablist" aria-label="Templates" className="-mx-4 mt-10 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0">
+      <div role="tablist" aria-label="Templates" className="no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mt-10 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0">
         {TEMPLATE_LIST.map((tpl) => {
           const on = tpl.id === active;
           return (

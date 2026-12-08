@@ -1,11 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, ArrowRight, CheckCircle2, FileUp, Loader2, Lock, Sparkles, X } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, FileUp, Loader2, Lock, Sparkles } from "lucide-react";
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/primitives";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { useResumeStore } from "@/lib/store";
 import { TEMPLATE_LIST } from "@/lib/templates";
 import type { Resume, TemplateId } from "@/lib/types";
@@ -153,37 +154,14 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
   }
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={close}
-        >
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Import your current CV"
-            className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
-            initial={{ y: 24, scale: 0.97, opacity: 0 }}
-            animate={{ y: 0, scale: 1, opacity: 1 }}
-            exit={{ y: 12, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 380, damping: 30 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-widest text-crimson">Convert your CV</p>
-                <h2 className="mt-1 font-display text-2xl font-semibold">Upload your current CV</h2>
-                <p className="mt-1 text-sm text-ink-soft">We&apos;ll read it and rebuild it in a Harvard-style template. You can edit everything afterwards.</p>
-              </div>
-              <button onClick={close} aria-label="Close" className="rounded-md p-1 text-ink-soft hover:bg-ink/5">
-                <X size={18} />
-              </button>
-            </div>
-
+    <BottomSheet
+      open={open}
+      onClose={close}
+      wide
+      eyebrow="Convert your CV"
+      title="Upload your current CV"
+      description="We'll read it and rebuild it in a Harvard-style template. You can edit everything afterwards."
+    >
             <AnimatePresence mode="wait">
               {step.kind === "pick" && (
                 <motion.div key="pick" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -338,9 +316,6 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
                 </motion.div>
               )}
             </AnimatePresence>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </BottomSheet>
   );
 }

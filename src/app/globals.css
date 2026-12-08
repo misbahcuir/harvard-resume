@@ -94,3 +94,36 @@ body {
     font-size: 16px;
   }
 }
+
+/* ── App feel on touch screens ── */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+a,
+button,
+[role="button"],
+[role="tab"],
+[role="radio"],
+label {
+  touch-action: manipulation;
+}
+/* Installed app: no rubber-band pull on the page itself, and no text-selection callouts on controls */
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: none;
+  }
+  button,
+  nav a {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -75,7 +75,7 @@ export function SectionEditor({
           aria-label="Drag to reorder"
           title="Drag to reorder"
           onPointerDown={(e) => controls.start(e)}
-          className="flex h-8 w-6 cursor-grab touch-none items-center justify-center text-ink-soft/50 hover:text-ink active:cursor-grabbing"
+          className="flex h-10 w-8 cursor-grab touch-none sm:h-8 sm:w-6 items-center justify-center text-ink-soft/50 hover:text-ink active:cursor-grabbing"
         >
           <GripVertical size={16} />
         </button>
@@ -103,7 +103,7 @@ export function SectionEditor({
             transition={{ duration: 0.22 }}
             className="overflow-hidden"
           >
-            <div className="space-y-4 border-t border-line px-4 pb-4 pt-4">
+            <div className="space-y-4 border-t border-line px-3 pb-4 pt-4 sm:px-4">
               <p className="rounded-lg bg-paper px-3 py-2 text-xs leading-relaxed text-ink-soft">{GUIDANCE[section.type]}</p>
               <Field label="Section title">
                 <Input value={section.title} onChange={(e) => onChange((s) => void (s.title = e.target.value))} />
@@ -165,9 +165,9 @@ function SectionBody({ section, onChange }: { section: Section; onChange: Sectio
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, height: 0 }}
-            className={clsx("relative rounded-lg border border-line/80 bg-paper/50", compact ? "p-3" : "p-4")}
+            className={clsx("relative rounded-lg border border-line/80 bg-paper/50", compact ? "p-3" : "p-3 sm:p-4")}
           >
-            <ItemToolbar index={i} total={items.length} onMove={move} onRemove={removeItem} compact={compact} />
+            <ItemToolbar index={i} total={items.length} onMove={move} onRemove={removeItem} />
             {section.type === "education" && <EducationFields item={item as EducationItem} set={(k, v) => patch<EducationItem>(i, k, v)} />}
             {section.type === "experience" && <ExperienceFields item={item as ExperienceItem} set={(k, v) => patch<ExperienceItem>(i, k, v)} />}
             {section.type === "list" && <ListFields item={item as ListItem} set={(k, v) => patch<ListItem>(i, k, v)} />}
@@ -187,23 +187,21 @@ function ItemToolbar({
   total,
   onMove,
   onRemove,
-  compact,
 }: {
   index: number;
   total: number;
   onMove: (i: number, d: -1 | 1) => void;
   onRemove: (i: number) => void;
-  compact: boolean;
 }) {
   return (
-    <div className={clsx("absolute right-2 flex", compact ? "top-2" : "top-2")}>
-      <IconButton label="Move up" disabled={index === 0} onClick={() => onMove(index, -1)} className="h-7 w-7">
+    <div className="-mr-1.5 -mt-1.5 mb-0.5 flex justify-end sm:absolute sm:right-2 sm:top-2 sm:m-0">
+      <IconButton label="Move up" disabled={index === 0} onClick={() => onMove(index, -1)} className="sm:!h-7 sm:!w-7">
         <ArrowUp size={14} />
       </IconButton>
-      <IconButton label="Move down" disabled={index === total - 1} onClick={() => onMove(index, 1)} className="h-7 w-7">
+      <IconButton label="Move down" disabled={index === total - 1} onClick={() => onMove(index, 1)} className="sm:!h-7 sm:!w-7">
         <ArrowDown size={14} />
       </IconButton>
-      <IconButton label="Remove" onClick={() => onRemove(index)} className="h-7 w-7 hover:!bg-red-50 hover:!text-red-700">
+      <IconButton label="Remove" onClick={() => onRemove(index)} className="hover:!bg-red-50 hover:!text-red-700 sm:!h-7 sm:!w-7">
         <Trash2 size={14} />
       </IconButton>
     </div>
@@ -216,7 +214,7 @@ function Grid({ children }: { children: ReactNode }) {
 
 function EducationFields({ item, set }: { item: EducationItem; set: (k: keyof EducationItem, v: string) => void }) {
   return (
-    <div className="space-y-3 pt-6">
+    <div className="space-y-3 sm:pt-6">
       <Grid>
         <Field label="Institution">
           <Input value={item.institution} placeholder="Harvard University" onChange={(e) => set("institution", e.target.value)} />
@@ -251,7 +249,7 @@ function EducationFields({ item, set }: { item: EducationItem; set: (k: keyof Ed
 
 function ExperienceFields({ item, set }: { item: ExperienceItem; set: (k: keyof ExperienceItem, v: string) => void }) {
   return (
-    <div className="space-y-3 pt-6">
+    <div className="space-y-3 sm:pt-6">
       <Grid>
         <Field label="Organization">
           <Input value={item.organization} placeholder="Organization name" onChange={(e) => set("organization", e.target.value)} />
@@ -284,7 +282,7 @@ function ExperienceFields({ item, set }: { item: ExperienceItem; set: (k: keyof 
 
 function ListFields({ item, set }: { item: ListItem; set: (k: keyof ListItem, v: string) => void }) {
   return (
-    <div className="grid gap-3 pr-20 sm:grid-cols-[1fr_8rem]">
+    <div className="grid gap-3 sm:grid-cols-[1fr_8rem] sm:pr-20">
       <RichTextField label="Entry" value={item.text} minHeight={56} placeholder="Award, publication or activity" onChange={(v) => set("text", v.replace(/\n+/g, " "))} />
       <Field label="Date (right side)">
         <Input value={item.date} placeholder="2025" onChange={(e) => set("date", e.target.value)} />
@@ -295,7 +293,7 @@ function ListFields({ item, set }: { item: ListItem; set: (k: keyof ListItem, v:
 
 function SkillFields({ item, set }: { item: SkillItem; set: (k: keyof SkillItem, v: string) => void }) {
   return (
-    <div className="grid gap-3 pr-20 sm:grid-cols-[9rem_1fr]">
+    <div className="grid gap-3 sm:grid-cols-[9rem_1fr] sm:pr-20">
       <Field label="Label">
         <Input value={item.label} placeholder="Technical" onChange={(e) => set("label", e.target.value)} />
       </Field>

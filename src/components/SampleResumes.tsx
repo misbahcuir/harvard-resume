@@ -60,7 +60,7 @@ export function SampleResumes() {
   };
 
   return (
-    <section id="samples" className="scroll-mt-20 bg-white/70 py-20 lg:py-24">
+    <section id="samples" className="scroll-mt-20 bg-white/70 py-14 sm:py-20 lg:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -79,7 +79,7 @@ export function SampleResumes() {
 
         <div className="mt-10 grid gap-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-10">
           {/* Picker */}
-          <div role="tablist" aria-label="Sample documents" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:content-start">
+          <div role="tablist" aria-label="Sample documents" className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-1 lg:content-start">
             {SAMPLES.map((x) => {
               const on = x.key === activeKey;
               return (
@@ -89,7 +89,7 @@ export function SampleResumes() {
                   aria-selected={on}
                   onClick={() => setActiveKey(x.key)}
                   className={clsx(
-                    "group relative rounded-2xl border p-4 text-left transition sm:p-5",
+                    "group relative w-[260px] shrink-0 snap-start rounded-2xl border p-4 text-left transition sm:w-auto sm:p-5",
                     on ? "border-ink bg-ink text-white shadow-[0_16px_36px_-18px_rgb(28_25_23/0.6)]" : "border-line bg-white hover:-translate-y-0.5 hover:border-ink/25",
                   )}
                 >

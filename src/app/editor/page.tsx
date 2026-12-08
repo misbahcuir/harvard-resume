@@ -1,13 +1,14 @@
 "use client";
 
 import { AnimatePresence, motion, Reorder } from "framer-motion";
-import { ArrowLeft, Check, ChevronDown, FileDown, FileText, Info, Loader2, Palette, Plus, Redo2, Save, Undo2, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Eye, FileDown, FileText, Info, Loader2, Palette, PenLine, Plus, Redo2, Save, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SectionEditor } from "@/components/editor/SectionEditor";
 import { ScaledSheet } from "@/components/resume/ScaledSheet";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button, Field, Input } from "@/components/ui/primitives";
 import { downloadDocx, downloadJson, downloadPdf } from "@/lib/export/download";
 import { SECTION_PRESETS, newSection } from "@/lib/sample";
@@ -38,6 +39,9 @@ function Editor({ resume }: { resume: Resume }) {
   const update = useResumeStore((s) => s.update);
   const set = (fn: (d: Resume) => void) => update(resume.id, fn);
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
+  const [sheet, setSheet] = useState<"design" | "download" | null>(null);
+  // Phones: the page fits the screen by default; zoom doubles it so the text is readable
+  const [zoomed, setZoomed] = useState(false);
   const [newestSection, setNewestSection] = useState<string | null>(null);
   const { pages, counting } = usePdfPageCount(resume);
   const undo = useResumeStore((s) => s.undo);
@@ -72,24 +76,10 @@ function Editor({ resume }: { resume: Resume }) {
     <div className="flex h-dvh flex-col">
       <TopBar resume={resume} set={set} />
 
-      {/* Mobile switcher */}
-      <div className="flex border-b border-line bg-white lg:hidden">
-        {(["edit", "preview"] as const).map((v) => (
-          <button
-            key={v}
-            onClick={() => setMobileView(v)}
-            className={clsx("relative flex-1 py-2.5 text-sm font-medium capitalize", mobileView === v ? "text-crimson" : "text-ink-soft")}
-          >
-            {v}
-            {mobileView === v && <motion.span layoutId="mobile-tab" className="absolute inset-x-6 bottom-0 h-0.5 bg-crimson" />}
-          </button>
-        ))}
-      </div>
-
       <div className="flex min-h-0 flex-1">
         {/* Form */}
-        <div className={clsx("min-h-0 w-full overflow-y-auto border-line lg:w-[46%] lg:max-w-[640px] lg:border-r", mobileView === "preview" && "hidden lg:block")}>
-          <div className="mx-auto max-w-2xl space-y-6 p-4 sm:p-6">
+        <div className={clsx("min-h-0 w-full overflow-y-auto overscroll-contain border-line lg:w-[46%] lg:max-w-[640px] lg:border-r", mobileView === "preview" && "hidden lg:block")}>
+          <div className="mx-auto max-w-2xl space-y-6 px-3 py-4 sm:p-6">
             {resume.importedFrom && (
               <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
                 <Info size={18} className="mt-0.5 shrink-0 text-amber-700" />
@@ -173,18 +163,28 @@ function Editor({ resume }: { resume: Resume }) {
             </div>
 
             <p className="pb-6 text-center text-xs text-ink-soft">
-              Tip: select text in a details or bullet box and use <b>B</b> or <i>I</i> to format it. ⌘Z / Ctrl+Z undoes any change.
+              Tip: select text in a details or bullet box and use <b>B</b> or <i>I</i> to format it.{" "}
+              <span className="lg:hidden">The arrows at the top undo and redo any change.</span>
+              <span className="hidden lg:inline">⌘Z / Ctrl+Z undoes any change.</span>
             </p>
           </div>
         </div>
 
         {/* Preview */}
-        <div className={clsx("min-h-0 flex-1 overflow-y-auto bg-paper-deep/70", mobileView === "edit" && "hidden lg:block")}>
+        <div className={clsx("min-h-0 flex-1 overflow-y-auto overscroll-contain bg-paper-deep/70", mobileView === "edit" && "hidden lg:block")}>
           <div className="mx-auto max-w-[820px] p-4 sm:p-8">
             <PreviewBar resume={resume} pages={pages} counting={counting} set={set} />
-            <motion.div layout className="paper-shadow overflow-hidden rounded-sm bg-white">
-              <ScaledSheet resume={resume} showPageBreaks />
-            </motion.div>
+            <button
+              onClick={() => setZoomed(!zoomed)}
+              className="mb-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-xs font-semibold text-ink active:scale-95 lg:hidden"
+            >
+              {zoomed ? <ZoomOut size={15} /> : <ZoomIn size={15} />} {zoomed ? "Fit to screen" : "Zoom in to read"}
+            </button>
+            <div className={clsx(zoomed && "-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-8 sm:px-8 lg:mx-0 lg:overflow-visible lg:px-0")}>
+              <motion.div layout className={clsx("paper-shadow overflow-hidden rounded-sm bg-white", zoomed && "w-[220%] sm:w-[160%] lg:w-auto")}>
+                <ScaledSheet resume={resume} showPageBreaks />
+              </motion.div>
+            </div>
             <p className="mt-3 text-center text-xs text-ink-soft">
               {pages !== null && pages > 1 && (resume.density ?? "standard") !== "compact"
                 ? `Runs onto ${pages} pages. Try Compact spacing, or trim a few lines, if you need one page.`
@@ -193,12 +193,214 @@ function Editor({ resume }: { resume: Resume }) {
           </div>
         </div>
       </div>
+
+      <MobileBar view={mobileView} onView={setMobileView} onSheet={setSheet} pages={pages} />
+      <DesignSheet open={sheet === "design"} onClose={() => setSheet(null)} resume={resume} set={set} />
+      <DownloadSheet open={sheet === "download"} onClose={() => setSheet(null)} resume={resume} pages={pages} counting={counting} />
     </div>
   );
 }
 
-function TopBar({ resume, set }: { resume: Resume; set: (fn: (d: Resume) => void) => void }) {
+/** Phones and tablets: app-style tab bar at the bottom of the editor. */
+function MobileBar({
+  view,
+  onView,
+  onSheet,
+  pages,
+}: {
+  view: "edit" | "preview";
+  onView: (v: "edit" | "preview") => void;
+  onSheet: (s: "design" | "download") => void;
+  pages: number | null;
+}) {
+  const tab = "relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition active:scale-95";
+  return (
+    <nav aria-label="Editor" className="border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div className="mx-auto flex h-16 max-w-xl items-stretch px-1">
+        {(
+          [
+            { id: "edit", label: "Edit", icon: PenLine },
+            { id: "preview", label: "Preview", icon: Eye },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            onClick={() => onView(t.id)}
+            aria-pressed={view === t.id}
+            className={clsx(tab, view === t.id ? "text-crimson" : "text-ink-soft")}
+          >
+            {view === t.id && <motion.span layoutId="editor-tab" className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-crimson" />}
+            <t.icon size={21} strokeWidth={view === t.id ? 2.4 : 2} />
+            {t.label}
+            {t.id === "preview" && pages !== null && (
+              <span className="absolute right-[calc(50%-1.6rem)] top-1.5 rounded-full bg-paper px-1.5 text-[10px] font-semibold leading-4 text-ink-soft">
+                {pages}p
+              </span>
+            )}
+          </button>
+        ))}
+        <button onClick={() => onSheet("design")} className={clsx(tab, "text-ink-soft")}>
+          <Palette size={21} />
+          Design
+        </button>
+        <div className="flex flex-1 items-center justify-center px-1">
+          <button
+            onClick={() => onSheet("download")}
+            className="flex h-11 w-full max-w-[8.5rem] items-center justify-center gap-1.5 rounded-2xl bg-crimson text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgb(165_28_48/0.8)] transition active:scale-95"
+          >
+            <FileDown size={17} /> Download
+          </button>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+const segBtn = (on: boolean) =>
+  clsx("flex-1 rounded-xl py-2.5 text-sm font-semibold transition", on ? "bg-white text-ink shadow-sm" : "text-ink-soft active:bg-white/60");
+
+/** Template, page size and spacing, as one bottom sheet on phones. */
+function DesignSheet({
+  open,
+  onClose,
+  resume,
+  set,
+}: {
+  open: boolean;
+  onClose: () => void;
+  resume: Resume;
+  set: (fn: (d: Resume) => void) => void;
+}) {
+  const density = resume.density ?? "standard";
+  return (
+    <BottomSheet open={open} onClose={onClose} eyebrow="Design" title="Template & layout" wide>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-ink-soft">Template</p>
+      <div className="grid grid-cols-3 gap-3">
+        {TEMPLATE_LIST.map((t) => (
+          <button key={t.id} onClick={() => set((d) => void (d.templateId = t.id))} className="text-left active:scale-[0.98]">
+            <div className={clsx("overflow-hidden rounded-lg border-2 bg-white transition", resume.templateId === t.id ? "border-crimson" : "border-line")}>
+              <ScaledSheet resume={{ ...resume, templateId: t.id }} clip />
+            </div>
+            <span className={clsx("mt-1 flex items-center gap-1 text-xs font-medium", resume.templateId === t.id ? "text-crimson" : "text-ink")}>
+              {resume.templateId === t.id && <Check size={12} />}
+              {t.name}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-ink-soft">Page size</p>
+      <div role="radiogroup" aria-label="Page size" className="flex gap-1 rounded-2xl bg-paper p-1">
+        {(
+          [
+            { id: "LETTER", label: "US Letter" },
+            { id: "A4", label: "A4" },
+          ] as const
+        ).map((p) => (
+          <button key={p.id} role="radio" aria-checked={resume.pageSize === p.id} onClick={() => set((d) => void (d.pageSize = p.id))} className={segBtn(resume.pageSize === p.id)}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      <p className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-ink-soft">Spacing</p>
+      <div role="radiogroup" aria-label="Spacing" className="flex gap-1 rounded-2xl bg-paper p-1">
+        {DENSITIES.map((d) => (
+          <button key={d.id} role="radio" aria-checked={density === d.id} onClick={() => set((r) => void (r.density = d.id))} className={segBtn(density === d.id)}>
+            {d.label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-ink-soft">Compact fits more on a page; Roomy fills out a short resume.</p>
+
+      <button onClick={onClose} className="mt-6 h-12 w-full rounded-2xl bg-ink font-semibold text-white active:scale-[0.99]">
+        Done
+      </button>
+    </BottomSheet>
+  );
+}
+
+/** PDF, Word and backup downloads, as one bottom sheet on phones. */
+function DownloadSheet({
+  open,
+  onClose,
+  resume,
+  pages,
+  counting,
+}: {
+  open: boolean;
+  onClose: () => void;
+  resume: Resume;
+  pages: number | null;
+  counting: boolean;
+}) {
+  const { busy, run } = useDownloads(resume);
+  const option = "flex w-full items-center gap-4 rounded-2xl border border-line bg-white p-4 text-left transition active:scale-[0.99] disabled:opacity-60";
+  return (
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      eyebrow="Download"
+      title={resume.personal.fullName || resume.name}
+      description={
+        <span className="inline-flex items-center gap-1.5">
+          {counting ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+          {pages === null ? "Counting pages…" : `${pages} ${pages === 1 ? "page" : "pages"} · ${TEMPLATES[resume.templateId].name} · ${resume.pageSize === "A4" ? "A4" : "US Letter"}`}
+        </span>
+      }
+    >
+      <div className="space-y-3">
+        <button onClick={() => run("pdf")} disabled={!!busy} className={clsx(option, "border-crimson/30 bg-crimson-soft/40")}>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-crimson text-white">
+            {busy === "pdf" ? <Loader2 size={20} className="animate-spin" /> : <FileDown size={20} />}
+          </span>
+          <span>
+            <span className="block font-semibold">PDF</span>
+            <span className="text-sm text-ink-soft">Best for applying. Looks the same everywhere.</span>
+          </span>
+        </button>
+        <button onClick={() => run("docx")} disabled={!!busy} className={option}>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2b579a] text-white">
+            {busy === "docx" ? <Loader2 size={20} className="animate-spin" /> : <FileText size={20} />}
+          </span>
+          <span>
+            <span className="block font-semibold">Word (.docx)</span>
+            <span className="text-sm text-ink-soft">Edit it later in Word or Google Docs.</span>
+          </span>
+        </button>
+        <button onClick={() => downloadJson(resume)} className={option}>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-paper text-ink">
+            <Save size={20} />
+          </span>
+          <span>
+            <span className="block font-semibold">Backup file</span>
+            <span className="text-sm text-ink-soft">Restore this resume on another phone or browser.</span>
+          </span>
+        </button>
+      </div>
+    </BottomSheet>
+  );
+}
+
+/** PDF / Word download with a busy state, shared by the desktop toolbar and the phone Download sheet. */
+function useDownloads(resume: Resume) {
   const [busy, setBusy] = useState<"pdf" | "docx" | null>(null);
+  const run = async (kind: "pdf" | "docx") => {
+    setBusy(kind);
+    try {
+      await (kind === "pdf" ? downloadPdf(resume) : downloadDocx(resume));
+    } catch (e) {
+      console.error(e);
+      alert("Sorry, the download failed. Please try again.");
+    } finally {
+      setBusy(null);
+    }
+  };
+  return { busy, run };
+}
+
+function TopBar({ resume, set }: { resume: Resume; set: (fn: (d: Resume) => void) => void }) {
+  const { busy, run } = useDownloads(resume);
   const [savedFlash, setSavedFlash] = useState(false);
   const first = useRef(true);
 
@@ -212,28 +414,16 @@ function TopBar({ resume, set }: { resume: Resume; set: (fn: (d: Resume) => void
     return () => clearTimeout(t);
   }, [resume.updatedAt]);
 
-  const run = async (kind: "pdf" | "docx") => {
-    setBusy(kind);
-    try {
-      await (kind === "pdf" ? downloadPdf(resume) : downloadDocx(resume));
-    } catch (e) {
-      console.error(e);
-      alert("Sorry, the download failed. Please try again.");
-    } finally {
-      setBusy(null);
-    }
-  };
-
   return (
-    <header className="z-20 flex flex-wrap items-center gap-2 border-b border-line bg-white px-3 py-2 sm:px-4">
-      <Link href="/resumes" className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-soft hover:bg-ink/5 hover:text-ink" aria-label="Back to my resumes">
+    <header className="z-20 flex items-center gap-2 border-b border-line bg-white px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
+      <Link href="/resumes" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-ink/5 hover:text-ink active:bg-ink/10" aria-label="Back to my resumes">
         <ArrowLeft size={18} />
       </Link>
       <input
         value={resume.name}
         onChange={(e) => set((d) => void (d.name = e.target.value))}
         aria-label="Resume name"
-        className="h-9 min-w-0 flex-1 rounded-md bg-transparent px-2 font-display text-lg font-semibold hover:bg-paper focus:bg-paper focus:outline-none sm:max-w-xs"
+        className="h-10 min-w-0 flex-1 truncate rounded-lg bg-transparent px-2 font-display text-lg font-semibold hover:bg-paper focus:bg-paper focus:outline-none lg:max-w-xs"
       />
       <span className="hidden items-center gap-1 text-xs text-ink-soft md:flex">
         <AnimatePresence mode="wait" initial={false}>
@@ -248,7 +438,11 @@ function TopBar({ resume, set }: { resume: Resume; set: (fn: (d: Resume) => void
           )}
         </AnimatePresence>
       </span>
-      <div className="ml-auto flex flex-wrap items-center gap-2">
+      {/* Phones and tablets: undo/redo on the title row; template, size and downloads live in the bottom bar */}
+      <div className="ml-auto lg:hidden">
+        <UndoRedo id={resume.id} />
+      </div>
+      <div className="ml-auto hidden flex-wrap items-center gap-2 lg:flex">
         <UndoRedo id={resume.id} />
         <TemplatePicker resume={resume} set={set} />
         <select
@@ -303,7 +497,7 @@ function TemplatePicker({ resume, set }: { resume: Resume; set: (fn: (d: Resume)
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.15 }}
-            className="fixed inset-x-3 top-28 z-40 rounded-2xl border border-line bg-white p-4 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[560px]"
+            className="absolute right-0 top-12 z-40 w-[560px] rounded-2xl border border-line bg-white p-4 shadow-2xl"
           >
             <p className="mb-3 text-xs font-medium uppercase tracking-widest text-ink-soft">Switch template</p>
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">

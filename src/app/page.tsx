@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Landing } from "@/components/Landing";
 import { SiteFooter } from "@/components/SiteFooter";
+import { MobileNav } from "@/components/MobileNav";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AUTHOR, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import { TEMPLATE_LIST } from "@/lib/templates";
@@ -76,6 +77,7 @@ export default function Home() {
       <SiteHeader />
       <Landing />
       <SiteFooter />
+      <MobileNav />
     </>
   );
 }
