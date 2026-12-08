@@ -15,6 +15,7 @@ export function StartDialog({ templateId, onClose }: { templateId: TemplateId | 
   const start = (withSample: boolean) => {
     if (!templateId) return;
     create(templateId, withSample);
+    onClose(); // close before leaving, so the dialog isn't still open when this page is shown again
     router.push("/editor");
   };
 

@@ -1,11 +1,10 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
 import { Download, FileUp, FolderOpen, Home, LayoutTemplate, Plus, Share, SquarePlus, X } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useState, type MouseEvent } from "react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { useHydrated, useResumeStore } from "@/lib/store";
 
@@ -96,6 +95,7 @@ function InstallPrompt() {
   const [ios, setIos] = useState(false);
   const [show, setShow] = useState(false);
   const [steps, setSteps] = useState(false);
+  useLayoutEffect(() => () => setSteps(false), []);
 
   useEffect(() => {
     const standalone =
@@ -141,13 +141,9 @@ function InstallPrompt() {
 
   return (
     <>
-      <AnimatePresence>
-        {visible && (
-          <motion.div
-            initial={{ y: 24, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 24, opacity: 0 }}
-            className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-[0_16px_40px_-16px_rgb(28_25_23/0.4)] md:hidden"
+      {visible && (
+          <div
+            className="cr-in fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-[0_16px_40px_-16px_rgb(28_25_23/0.4)] md:hidden"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl" />
@@ -161,9 +157,8 @@ function InstallPrompt() {
             <button onClick={dismiss} aria-label="Not now" className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft active:bg-ink/5">
               <X size={17} />
             </button>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
 
       <BottomSheet open={steps} onClose={() => setSteps(false)} eyebrow="Install on iPhone" title="Add Crimson Resume to your Home Screen">
         <ol className="space-y-3 text-sm">

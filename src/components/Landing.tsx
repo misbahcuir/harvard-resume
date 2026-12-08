@@ -15,7 +15,7 @@ import {
   Sparkles,
   Upload,
 } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { ImportDialog } from "@/components/ImportDialog";
 import { ConvertSection } from "@/components/landing/ConvertSection";
 import { HeroBuilder } from "@/components/landing/HeroBuilder";
@@ -24,14 +24,8 @@ import { SampleResumes } from "@/components/SampleResumes";
 import { StartDialog } from "@/components/StartDialog";
 import { SupportSection } from "@/components/SupportSection";
 import type { TemplateId } from "@/lib/types";
+import { reveal } from "@/lib/motion";
 
-const ease = [0.22, 1, 0.36, 1] as const;
-const reveal = (delay = 0) => ({
-  initial: { opacity: 0, y: 20 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: "-40px" },
-  transition: { delay, duration: 0.5, ease },
-});
 
 const STATS = [
   { icon: LayoutTemplate, title: "5 templates", text: "Harvard career-office formats" },
@@ -55,6 +49,15 @@ export function Landing() {
   const [picked, setPicked] = useState<TemplateId | null>(null);
   const [importing, setImporting] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  // Next.js keeps this page alive (hidden) after navigating away: close dialogs then, so none is stale on return.
+  useLayoutEffect(
+    () => () => {
+      setPicked(null);
+      setImporting(false);
+      setFile(null);
+    },
+    [],
+  );
 
   const openWith = (f: File | null) => {
     setFile(f);

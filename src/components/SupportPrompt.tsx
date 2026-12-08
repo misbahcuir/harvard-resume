@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Coffee, Heart, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SUPPORT_URL, hideSupportPrompt, onDownloaded, supportPromptHidden } from "@/lib/support";
@@ -24,28 +24,22 @@ export function SupportPrompt() {
   };
 
   return (
-    <AnimatePresence>
+    // Opens with a CSS animation and closes at once, so its backdrop can never be left behind
+    <>
       {kind && (
-        <motion.div
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/40 p-4 backdrop-blur-sm sm:items-center"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+        <div
+          className="cr-fade fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-ink/40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center sm:p-4"
           onClick={close}
         >
-          <motion.div
+          <div
             role="dialog"
             aria-modal="true"
             aria-label="Support this free resume builder"
-            className="relative w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl"
-            initial={{ y: 30, scale: 0.97, opacity: 0 }}
-            animate={{ y: 0, scale: 1, opacity: 1 }}
-            exit={{ y: 20, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 360, damping: 30 }}
+            className="cr-pop relative my-auto max-h-full w-full max-w-md overflow-y-auto rounded-3xl bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative bg-gradient-to-br from-amber-100 via-orange-50 to-rose-100 px-6 pb-6 pt-7 text-center">
-              <button onClick={close} aria-label="Close" className="absolute right-3 top-3 rounded-full p-1.5 text-ink-soft hover:bg-white/70">
+              <button onClick={close} aria-label="Close" className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-white/70">
                 <X size={18} />
               </button>
               <motion.div
@@ -89,9 +83,9 @@ export function SupportPrompt() {
                 Made with <Heart size={11} className="fill-crimson text-crimson" /> for students and researchers
               </p>
             </div>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   );
 }

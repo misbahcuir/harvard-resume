@@ -31,7 +31,7 @@ export function ResumeDocument({ resume, showPageBreaks = false }: { resume: Res
 
   return (
     <div style={pageStyle} className="resume-sheet">
-      <header style={{ textAlign: t.nameAlign, marginBottom: `${t.sectionGap * 0.6}pt` }}>
+      <header data-u style={{ textAlign: t.nameAlign, marginBottom: `${t.sectionGap * 0.6}pt` }}>
         <div
           style={{
             fontSize: `${t.nameSize}pt`,
@@ -80,6 +80,9 @@ function Row({ left, right }: { left: ReactNode; right?: string }) {
   );
 }
 
+/** Space the PDF keeps after an entry's header before allowing a page break (14pt). */
+const AHEAD_PX = Math.round((14 * 96) / 72);
+
 const RIGHT: CSSProperties = { textAlign: "right", whiteSpace: "nowrap", paddingLeft: "12pt" };
 
 /** Bullet and detail lines: justified text, optional right-hand column (date, grade, year). */
@@ -89,7 +92,7 @@ function Lines({ items, t, indent, bulletIndent, forceBullets }: { items: RichLi
       {items.map((l, i) => {
         const bullet = forceBullets || l.bullet;
         return (
-          <div key={i} style={{ display: "flex", alignItems: "baseline", paddingLeft: `${bullet ? bulletIndent : indent}pt` }}>
+          <div key={i} data-u style={{ display: "flex", alignItems: "baseline", paddingLeft: `${bullet ? bulletIndent : indent}pt` }}>
             {bullet && (
               <span style={{ width: "14pt", flexShrink: 0, fontSize: t.bullet === "●" ? `${t.size - 3}pt` : undefined, lineHeight: t.bullet === "●" ? 1.9 : undefined }}>
                 {t.bullet}
@@ -119,78 +122,86 @@ function SectionBlock({ section, t }: { section: Section; t: TemplateStyle }) {
   const indent = t.indentDetails ? 18 : 0;
   const bulletIndent = t.indentDetails ? 18 : 10;
 
+  const head = <div style={heading}>{section.title}</div>;
+  let items: ReactNode[] = [];
+
+  if (section.type === "education")
+    items = section.items.map((e, i) => {
+      const [lead, rest] = splitDegree(e.degree);
+      const details = richLines(e.details);
+      const grade = (e.grade ?? "").trim();
+      // The grade sits on the right: beside the first detail line, or on its own line
+      if (grade && details[0] && !details[0].right) details[0] = { ...details[0], right: grade };
+      else if (grade) details.unshift({ text: "", right: grade, bullet: false });
+      return (
+        <div key={e.id} data-u style={{ marginTop: i ? `${t.entryGap}pt` : 0, breakInside: "avoid" }}>
+          <Row left={<b>{e.institution}</b>} right={e.location} />
+          {(e.degree || e.date) && (
+            <Row
+              left={
+                t.boldDegreeLead ? (
+                  <>
+                    <b>{lead}</b>
+                    {rest}
+                  </>
+                ) : t.titleWeight === "bold" ? (
+                  <b>{e.degree}</b>
+                ) : (
+                  e.degree
+                )
+              }
+              right={e.date}
+            />
+          )}
+          {details.length > 0 && <Lines items={details} t={t} indent={indent} bulletIndent={bulletIndent} forceBullets={t.detailsAsBullets} />}
+        </div>
+      );
+    });
+
+  if (section.type === "experience")
+    items = section.items.map((e, i) => (
+      <div key={e.id} style={{ marginTop: i ? `${t.entryGap}pt` : 0 }}>
+        {/* Organization and role stay together, with room for at least one line after them */}
+        <div data-u data-ahead={AHEAD_PX}>
+          <Row left={<b>{e.organization}</b>} right={e.location} />
+          {(e.title || e.date) && <Row left={t.titleWeight === "bold" ? <b>{e.title}</b> : e.title} right={e.date} />}
+        </div>
+        {richLines(e.bullets, true).length > 0 && <Lines items={richLines(e.bullets, true)} t={t} indent={bulletIndent} bulletIndent={bulletIndent} forceBullets />}
+      </div>
+    ));
+
+  if (section.type === "list")
+    items = t.listAsBullets
+      ? section.items.map((it) => <Lines key={it.id} items={[{ text: it.text, right: it.date, bullet: true }]} t={t} indent={0} bulletIndent={bulletIndent} forceBullets />)
+      : section.items.map((it, i) => (
+          <div key={it.id} style={{ marginTop: i ? "3pt" : 0 }}>
+            <Lines items={[{ text: it.text, right: it.date, bullet: false }]} t={t} indent={0} bulletIndent={bulletIndent} forceBullets={false} />
+          </div>
+        ));
+
+  if (section.type === "skills")
+    items = section.items.map((it) => (
+      <div key={it.id} data-u style={{ textAlign: "justify" }}>
+        {it.label && <b>{it.label}: </b>}
+        <Rich text={it.value} />
+      </div>
+    ));
+
+  if (section.type === "text")
+    items = [
+      <div key="text" style={{ textAlign: "justify" }}>
+        <Rich text={section.content} />
+      </div>,
+    ];
+
   return (
     <section style={{ marginTop: `${t.sectionGap}pt` }}>
-      <div style={heading}>{section.title}</div>
-
-      {section.type === "education" &&
-        section.items.map((e, i) => {
-          const [lead, rest] = splitDegree(e.degree);
-          const details = richLines(e.details);
-          const grade = (e.grade ?? "").trim();
-          // The grade sits on the right: beside the first detail line, or on its own line
-          if (grade && details[0] && !details[0].right) details[0] = { ...details[0], right: grade };
-          else if (grade) details.unshift({ text: "", right: grade, bullet: false });
-          return (
-            <div key={e.id} style={{ marginTop: i ? `${t.entryGap}pt` : 0, breakInside: "avoid" }}>
-              <Row left={<b>{e.institution}</b>} right={e.location} />
-              {(e.degree || e.date) && (
-                <Row
-                  left={
-                    t.boldDegreeLead ? (
-                      <>
-                        <b>{lead}</b>
-                        {rest}
-                      </>
-                    ) : t.titleWeight === "bold" ? (
-                      <b>{e.degree}</b>
-                    ) : (
-                      e.degree
-                    )
-                  }
-                  right={e.date}
-                />
-              )}
-              {details.length > 0 && <Lines items={details} t={t} indent={indent} bulletIndent={bulletIndent} forceBullets={t.detailsAsBullets} />}
-            </div>
-          );
-        })}
-
-      {section.type === "experience" &&
-        section.items.map((e, i) => (
-          <div key={e.id} style={{ marginTop: i ? `${t.entryGap}pt` : 0 }}>
-            <Row left={<b>{e.organization}</b>} right={e.location} />
-            {(e.title || e.date) && (
-              <Row left={t.titleWeight === "bold" ? <b>{e.title}</b> : e.title} right={e.date} />
-            )}
-            {richLines(e.bullets, true).length > 0 && <Lines items={richLines(e.bullets, true)} t={t} indent={bulletIndent} bulletIndent={bulletIndent} forceBullets />}
-          </div>
-        ))}
-
-      {section.type === "list" &&
-        (t.listAsBullets ? (
-          section.items.map((it) => <Lines key={it.id} items={[{ text: it.text, right: it.date, bullet: true }]} t={t} indent={0} bulletIndent={bulletIndent} forceBullets />)
-        ) : (
-          section.items.map((it, i) => (
-            <div key={it.id} style={{ marginTop: i ? "3pt" : 0 }}>
-              <Lines items={[{ text: it.text, right: it.date, bullet: false }]} t={t} indent={0} bulletIndent={bulletIndent} forceBullets={false} />
-            </div>
-          ))
-        ))}
-
-      {section.type === "skills" &&
-        section.items.map((it) => (
-          <div key={it.id} style={{ textAlign: "justify" }}>
-            {it.label && <b>{it.label}: </b>}
-            <Rich text={it.value} />
-          </div>
-        ))}
-
-      {section.type === "text" && (
-        <div style={{ textAlign: "justify" }}>
-          <Rich text={section.content} />
-        </div>
-      )}
+      {/* Never leave a heading alone at the bottom of a page: it moves with its first entry (same as the PDF) */}
+      <div data-u>
+        {head}
+        {items[0]}
+      </div>
+      {items.slice(1)}
     </section>
   );
 }

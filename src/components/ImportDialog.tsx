@@ -1,10 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowRight, CheckCircle2, FileUp, Loader2, Lock, Sparkles } from "lucide-react";
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/primitives";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { useResumeStore } from "@/lib/store";
@@ -59,6 +58,9 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
       })
       .catch(() => setAiEnabled(false));
   }, [open, aiEnabled]);
+
+  // Hidden by navigation (Next.js keeps pages alive): start fresh next time
+  useLayoutEffect(() => () => setStep({ kind: "pick" }), []);
 
   const close = () => {
     onClose();
@@ -176,9 +178,8 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
       title="Upload your current CV"
       description="We'll read it and rebuild it in a Harvard-style template. You can edit everything afterwards."
     >
-            <AnimatePresence mode="wait">
               {step.kind === "pick" && (
-                <motion.div key="pick" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <div key="pick" className="cr-in">
                   <input
                     ref={input}
                     type="file"
@@ -210,28 +211,28 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
                       dragging ? "border-crimson bg-crimson-soft/60" : "border-line hover:border-crimson/60 hover:bg-paper",
                     )}
                   >
-                    <motion.span animate={dragging ? { y: -4, scale: 1.08 } : { y: 0, scale: 1 }} className="flex h-12 w-12 items-center justify-center rounded-full bg-crimson-soft text-crimson">
+                    <span className={clsx("flex h-12 w-12 items-center justify-center rounded-full bg-crimson-soft text-crimson transition-transform duration-150", dragging && "-translate-y-1 scale-110")}>
                       <FileUp size={22} />
-                    </motion.span>
+                    </span>
                     <span className="mt-3 font-medium">Drop your CV here, or click to browse</span>
                     <span className="mt-1 text-xs text-ink-soft">PDF, Word (.docx) or .txt, up to 10 MB</span>
                   </button>
                   <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-ink-soft">
                     <Lock size={12} /> Your file is read on your device. It is never uploaded.
                   </p>
-                </motion.div>
+                </div>
               )}
 
               {step.kind === "reading" && (
-                <motion.div key="reading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center py-12 text-center">
+                <div key="reading" className="cr-in flex flex-col items-center py-12 text-center">
                   <Loader2 className="animate-spin text-crimson" size={28} />
                   <p className="mt-4 font-medium">Reading {step.file}…</p>
                   <p className="mt-1 text-sm text-ink-soft">Finding your education, experience and skills</p>
-                </motion.div>
+                </div>
               )}
 
               {step.kind === "error" && (
-                <motion.div key="error" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <div key="error" className="cr-in">
                   <div className="flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
                     <AlertCircle size={18} className="mt-0.5 shrink-0" />
                     <p>{step.message}</p>
@@ -239,11 +240,11 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
                   <Button className="mt-4 w-full" onClick={() => setStep({ kind: "pick" })}>
                     Try another file
                   </Button>
-                </motion.div>
+                </div>
               )}
 
               {step.kind === "review" && (
-                <motion.div key="review" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                <div key="review" className="cr-in">
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                     <p className="flex items-center gap-2 font-medium text-emerald-900">
                       {step.ai === "done" ? <Sparkles size={18} /> : <CheckCircle2 size={18} />}
@@ -334,9 +335,8 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
                       Open in editor <ArrowRight size={16} />
                     </Button>
                   </div>
-                </motion.div>
+                </div>
               )}
-            </AnimatePresence>
     </BottomSheet>
   );
 }

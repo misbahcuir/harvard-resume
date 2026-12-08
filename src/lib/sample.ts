@@ -92,7 +92,8 @@ function build(
     if (sp.type === "text") return { ...base, type: "text", content: sp.content } as Section;
     return { ...base, type: sp.type, items: sp.items.map((it) => ({ id: id(), ...it })) } as Section;
   });
-  return { id: id(), name, templateId, pageSize: "LETTER", personal, sections, createdAt: now, updatedAt: now };
+  // Named after the candidate, so the editor title and the My resumes card match
+  return { id: id(), name: personal.fullName || name, templateId, pageSize: "LETTER", personal, sections, createdAt: now, updatedAt: now };
 }
 
 const P = (p: Partial<Resume["personal"]>): Resume["personal"] => ({

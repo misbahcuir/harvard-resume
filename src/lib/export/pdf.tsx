@@ -255,13 +255,67 @@ function ResumePdf({ resume }: { resume: Resume }) {
 
 export async function resumeToPdfBlob(resume: Resume): Promise<Blob> {
   registerFonts();
-  return pdf(<ResumePdf resume={resume} />).toBlob();
+  return dropBlankTrailingPages(await pdf(<ResumePdf resume={resume} />).toBlob());
+}
+
+async function inflate(data: Uint8Array): Promise<string> {
+  const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate"));
+  return new Response(stream).text();
+}
+
+/**
+ * When content ends right at the bottom margin, react-pdf can add an empty last page.
+ * Remove trailing pages that draw no text or images from the page tree. The edit keeps every
+ * byte offset the same (padding with spaces), so the PDF's cross-reference table stays valid.
+ */
+async function dropBlankTrailingPages(blob: Blob): Promise<Blob> {
+  try {
+    if (typeof DecompressionStream === "undefined") return blob;
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const text = new TextDecoder("latin1").decode(bytes); // one character per byte, so indexes are byte offsets
+    const tree = /\/Type \/Pages\s*\/Count (\d+)\s*\/Kids \[([^\]]*)\]/.exec(text);
+    if (!tree) return blob;
+    const ids = [...tree[2].matchAll(/(\d+) 0 R/g)].map((m) => m[1]);
+    const total = ids.length;
+
+    while (ids.length > 1) {
+      const page = new RegExp(`(?:^|\\n)${ids[ids.length - 1]} 0 obj\\s*<<([\\s\\S]*?)>>\\s*endobj`).exec(text);
+      const contents = page && /\/Contents (\d+) 0 R/.exec(page[1]);
+      if (!contents) break;
+      const at = text.search(new RegExp(`(?:^|\\n)${contents[1]} 0 obj\\b`));
+      const dictEnd = text.indexOf("stream", at);
+      if (at < 0 || dictEnd < 0) break;
+      const dict = text.slice(at, dictEnd);
+      const length = Number(/\/Length (\d+)/.exec(dict)?.[1] ?? -1);
+      if (length < 0) break;
+      const start = dictEnd + (text.startsWith("stream\r\n", dictEnd) ? 8 : 7);
+      const raw = bytes.slice(start, start + length);
+      const ops = /FlateDecode/.test(dict) ? await inflate(raw) : new TextDecoder("latin1").decode(raw);
+      if (/\bBT\b|\bDo\b/.test(ops)) break; // draws text or an image: a real page
+      ids.pop();
+    }
+    if (ids.length === total) return blob;
+
+    const out = bytes.slice();
+    const write = (index: number, original: string, next: string) => {
+      const padded = next.padEnd(original.length, " ");
+      for (let i = 0; i < padded.length; i++) out[index + i] = padded.charCodeAt(i);
+    };
+    const countAt = tree.index + tree[0].indexOf(tree[1], tree[0].indexOf("/Count"));
+    write(countAt, tree[1], String(ids.length));
+    const kidsAt = tree.index + tree[0].lastIndexOf(tree[2]);
+    write(kidsAt, tree[2], ids.map((id) => `${id} 0 R`).join(" "));
+    return new Blob([out], { type: "application/pdf" });
+  } catch {
+    return blob; // never let the clean-up break a download
+  }
 }
 
 /** Page count of the PDF this resume would download as (the same renderer, so it always matches). */
 export async function countPdfPages(resume: Resume): Promise<number> {
   const blob = await resumeToPdfBlob(resume);
   const text = await blob.text();
-  // Page objects are written uncompressed as "/Type /Page" (the page tree is "/Type /Pages")
-  return Math.max(1, (text.match(/\/Type \/Page\b/g) ?? []).length);
+  // The page tree's count (a trimmed blank page can still exist as an unused object)
+  const count = Number(/\/Type \/Pages\s*\/Count (\d+)/.exec(text)?.[1]);
+  return Math.max(1, count || (text.match(/\/Type \/Page\b/g) ?? []).length);
 }

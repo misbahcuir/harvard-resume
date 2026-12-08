@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowDown, ArrowRight, Bold, Download, Italic, List, PenLine } from "lucide-react";
 import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
@@ -16,48 +16,36 @@ const CYCLE_MS = 3200;
 
 /**
  * First screen: "build from scratch", shown as the real editor at work.
- * The name types itself into the form and onto the resume; the template switcher cycles.
+ * The template switcher cycles through the five templates on a complete sample.
  */
 export function HeroBuilder({ onStart }: { onStart: () => void }) {
   const reduce = useReducedMotion();
   const base = useMemo(() => sampleResume("classic", { stable: true }), []);
-  const [typedRaw, setTyped] = useState(0);
-  // Reduced motion: the full name at once, nothing types or cycles
-  const typed = reduce ? NAME.length : typedRaw;
   const [tpl, setTpl] = useState(0);
   const [auto, setAuto] = useState(true);
 
-  // Type the name once, on load
+  // Cycle the templates (stops once someone picks one; never with reduced motion)
   useEffect(() => {
-    if (reduce || typed >= NAME.length) return;
-    const t = setTimeout(() => setTyped((n) => n + 1), typed === 0 ? 700 : 65);
-    return () => clearTimeout(t);
-  }, [typed, reduce]);
-
-  // Cycle the templates after the name is in (stops once someone picks one)
-  useEffect(() => {
-    if (reduce || !auto || typed < NAME.length) return;
+    if (reduce || !auto) return;
     const t = setInterval(() => setTpl((i) => (i + 1) % TEMPLATE_LIST.length), CYCLE_MS);
     return () => clearInterval(t);
-  }, [auto, typed, reduce]);
+  }, [auto, reduce]);
 
   const templateId: TemplateId = TEMPLATE_LIST[tpl].id;
-  const name = NAME.slice(0, typed);
-  const resume = useMemo(
-    () => ({ ...base, templateId, personal: { ...base.personal, fullName: name || " " } }),
-    [base, templateId, name],
-  );
+  // The sample is complete from the first paint: no blank name while something types
+  const resume = useMemo(() => ({ ...base, templateId, personal: { ...base.personal, fullName: NAME } }), [base, templateId]);
 
+  // Above the fold: everything is visible at once; only a short, small rise
   const enter = (delay: number) => ({
-    initial: { opacity: 0, y: 18 },
-    animate: { opacity: 1, y: 0 },
-    transition: { delay, duration: 0.6, ease },
+    initial: { y: 8 },
+    animate: { y: 0 },
+    transition: { delay: delay / 3, duration: 0.25, ease },
   });
 
   return (
     <section className="relative overflow-hidden" data-enter>
       <div className="hero-wash pointer-events-none absolute inset-0" />
-      <div className="relative mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_1fr] lg:gap-12 lg:py-10">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-10 sm:px-6 sm:py-12 lg:grid-cols-[1fr_1fr] lg:gap-12 lg:py-16">
         {/* Copy */}
         <div className="min-w-0 text-center lg:text-left">
           <HeroCopy />
@@ -80,7 +68,7 @@ export function HeroBuilder({ onStart }: { onStart: () => void }) {
           <motion.a
             {...enter(0.32)}
             href="#convert"
-            className="group mt-6 inline-flex items-center gap-2 py-1.5 text-sm font-medium text-ink-soft transition hover:text-crimson"
+            className="group mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink-soft transition hover:text-crimson"
           >
             Already have a CV? Convert it to Harvard style
             <ArrowDown size={15} className="transition group-hover:translate-y-0.5" />
@@ -89,9 +77,9 @@ export function HeroBuilder({ onStart }: { onStart: () => void }) {
 
         {/* The editor at work */}
         <motion.div
-          initial={{ opacity: 0, y: 28, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ delay: 0.18, duration: 0.8, ease }}
+          initial={{ y: 12 }}
+          animate={{ y: 0 }}
+          transition={{ delay: 0.05, duration: 0.3, ease }}
           className="w-full min-w-0"
           aria-hidden="true"
         >
@@ -134,8 +122,7 @@ export function HeroBuilder({ onStart }: { onStart: () => void }) {
               <div className="hidden flex-col gap-3 border-r border-line bg-paper/40 p-4 sm:flex">
                 <p className="text-xs font-semibold">Personal details</p>
                 <FakeField label="Full name">
-                  {name}
-                  {typed < NAME.length && <span className="ml-px inline-block h-3.5 w-px translate-y-0.5 animate-pulse bg-crimson" />}
+                  {NAME}
                 </FakeField>
                 <FakeField label="Email">jrivera@college.example.edu</FakeField>
                 <FakeField label="Location">Cambridge, MA</FakeField>
@@ -164,18 +151,9 @@ export function HeroBuilder({ onStart }: { onStart: () => void }) {
 
               {/* live page */}
               <div className="relative h-[340px] overflow-hidden bg-paper-deep/60 px-5 pt-5 sm:h-[460px] sm:px-6 sm:pt-6">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div
-                    key={templateId}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.35, ease }}
-                    className="paper-shadow overflow-hidden rounded-sm bg-white"
-                  >
-                    <ScaledSheet resume={resume} clip />
-                  </motion.div>
-                </AnimatePresence>
+                <div key={templateId} className="cr-in paper-shadow overflow-hidden rounded-sm bg-white">
+                  <ScaledSheet resume={resume} clip />
+                </div>
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-paper-deep/90 to-transparent" />
               </div>
             </div>

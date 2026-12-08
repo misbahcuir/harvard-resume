@@ -210,7 +210,7 @@ export function RichTextField({
   };
 
   const btn =
-    "inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-medium text-ink-soft transition hover:bg-ink/5 hover:text-ink active:bg-ink/10 sm:h-7 sm:min-w-7 sm:px-1.5";
+    "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-medium text-ink-soft transition hover:bg-ink/5 hover:text-ink active:bg-ink/10 pointer-fine:h-7 pointer-fine:min-w-7 pointer-fine:px-1.5";
 
   return (
     <div>

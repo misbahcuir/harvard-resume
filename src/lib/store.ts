@@ -29,6 +29,37 @@ const HISTORY_LIMIT = 100;
 const GROUP_MS = 700;
 const lastEdit: Record<string, number> = {};
 
+/**
+ * localStorage that never throws. Some browsers block storage (strict privacy modes, embedded
+ * frames, full disks); the app then keeps working for the session instead of getting stuck.
+ */
+const memory = new Map<string, string>();
+const safeStorage = {
+  getItem(name: string): string | null {
+    try {
+      return window.localStorage.getItem(name) ?? memory.get(name) ?? null;
+    } catch {
+      return memory.get(name) ?? null;
+    }
+  },
+  setItem(name: string, value: string): void {
+    memory.set(name, value);
+    try {
+      window.localStorage.setItem(name, value);
+    } catch {
+      /* blocked or full: the in-memory copy keeps this session working */
+    }
+  },
+  removeItem(name: string): void {
+    memory.delete(name);
+    try {
+      window.localStorage.removeItem(name);
+    } catch {
+      /* ignore */
+    }
+  },
+};
+
 export const useResumeStore = create<ResumeState>()(
   persist(
     (set, get) => ({
@@ -108,7 +139,7 @@ export const useResumeStore = create<ResumeState>()(
     }),
     {
       name: "harvard-resume-builder:v1",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => safeStorage),
       version: 1,
       // Only the resumes are saved; undo history stays in memory.
       partialize: (s) => ({ resumes: s.resumes, activeId: s.activeId }),

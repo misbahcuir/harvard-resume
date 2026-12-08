@@ -3,20 +3,21 @@
 import { motion } from "framer-motion";
 import { ArrowUpRight, Coffee, Heart, Sparkles } from "lucide-react";
 import { SUPPORT_URL } from "@/lib/support";
+import { reveal } from "@/lib/motion";
 
 /** "Buy me a coffee" band shown just above the footer. */
 export function SupportSection() {
   return (
     <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-60px" }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="relative overflow-hidden rounded-[28px] border border-amber-200/70 bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 px-6 py-10 sm:px-12 sm:py-12"
+        {...reveal()}
+        // Soft glows are plain gradients (no blur filter), so the rounded corners stay clean while it animates
+        className="relative overflow-hidden rounded-[28px] border border-amber-200/70 px-6 py-10 sm:px-12 sm:py-12"
+        style={{
+          backgroundImage:
+            "radial-gradient(240px 200px at 92% 8%, rgb(252 211 77 / 0.28), transparent 70%), radial-gradient(240px 200px at 18% 100%, rgb(253 164 175 / 0.22), transparent 70%), linear-gradient(135deg, #fffbeb, #fff7ed 50%, #fff1f2)",
+        }}
       >
-        <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-amber-300/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 left-10 h-56 w-56 rounded-full bg-rose-300/25 blur-3xl" />
 
         <div className="relative flex flex-col items-center gap-8 text-center md:flex-row md:text-left">
           <motion.div

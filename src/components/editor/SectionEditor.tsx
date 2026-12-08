@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, Reorder, useDragControls } from "framer-motion";
+import { Reorder, useDragControls } from "framer-motion";
 import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, GripVertical, Plus, Trash2 } from "lucide-react";
 import clsx from "clsx";
 import { useState, type ReactNode } from "react";
@@ -75,11 +75,11 @@ export function SectionEditor({
           aria-label="Drag to reorder"
           title="Drag to reorder"
           onPointerDown={(e) => controls.start(e)}
-          className="flex h-10 w-8 cursor-grab touch-none sm:h-8 sm:w-6 items-center justify-center text-ink-soft/50 hover:text-ink active:cursor-grabbing"
+          className="flex h-11 w-11 cursor-grab touch-none pointer-fine:h-8 pointer-fine:w-6 items-center justify-center text-ink-soft/50 hover:text-ink active:cursor-grabbing"
         >
           <GripVertical size={16} />
         </button>
-        <button type="button" onClick={() => setOpen(!open)} className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left">
+        <button type="button" onClick={() => setOpen(!open)} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left pointer-fine:min-h-8">
           <span className={clsx("truncate font-medium", !section.visible && "text-ink-soft line-through")}>{section.title || "Untitled section"}</span>
           <span className="shrink-0 rounded-full bg-paper px-2 py-0.5 text-[11px] text-ink-soft">{count}</span>
         </button>
@@ -94,15 +94,9 @@ export function SectionEditor({
         </IconButton>
       </div>
 
-      <AnimatePresence initial={false}>
+      {/* Opens at full height with a quick CSS fade: no height animation that could stall half-open */}
         {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            className="overflow-hidden"
-          >
+          <div className="cr-in">
             <div className="space-y-4 border-t border-line px-3 pb-4 pt-4 sm:px-4">
               <p className="rounded-lg bg-paper px-3 py-2 text-xs leading-relaxed text-ink-soft">{GUIDANCE[section.type]}</p>
               <Field label="Section title">
@@ -110,9 +104,8 @@ export function SectionEditor({
               </Field>
               <SectionBody section={section} onChange={onChange} />
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </Reorder.Item>
   );
 }
@@ -157,24 +150,18 @@ function SectionBody({ section, onChange }: { section: Section; onChange: Sectio
 
   return (
     <div className="space-y-3">
-      <AnimatePresence initial={false}>
         {items.map((item, i) => (
-          <motion.div
+          <div
             key={item.id}
-            layout
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, height: 0 }}
-            className={clsx("relative rounded-lg border border-line/80 bg-paper/50", compact ? "p-3" : "p-3 sm:p-4")}
+            className={clsx("cr-in relative rounded-lg border border-line/80 bg-paper/50", compact ? "p-3" : "p-3 sm:p-4")}
           >
             <ItemToolbar index={i} total={items.length} onMove={move} onRemove={removeItem} />
             {section.type === "education" && <EducationFields item={item as EducationItem} set={(k, v) => patch<EducationItem>(i, k, v)} />}
             {section.type === "experience" && <ExperienceFields item={item as ExperienceItem} set={(k, v) => patch<ExperienceItem>(i, k, v)} />}
             {section.type === "list" && <ListFields item={item as ListItem} set={(k, v) => patch<ListItem>(i, k, v)} />}
             {section.type === "skills" && <SkillFields item={item as SkillItem} set={(k, v) => patch<SkillItem>(i, k, v)} />}
-          </motion.div>
+          </div>
         ))}
-      </AnimatePresence>
       <Button size="sm" variant="ghost" onClick={add} className="w-full border border-dashed border-line">
         <Plus size={15} /> {ADD_LABEL[section.type]}
       </Button>
@@ -195,13 +182,13 @@ function ItemToolbar({
 }) {
   return (
     <div className="-mr-1.5 -mt-1.5 mb-0.5 flex justify-end sm:absolute sm:right-2 sm:top-2 sm:m-0">
-      <IconButton label="Move up" disabled={index === 0} onClick={() => onMove(index, -1)} className="sm:!h-7 sm:!w-7">
+      <IconButton label="Move up" disabled={index === 0} onClick={() => onMove(index, -1)} className="pointer-fine:!h-7 pointer-fine:!w-7">
         <ArrowUp size={14} />
       </IconButton>
-      <IconButton label="Move down" disabled={index === total - 1} onClick={() => onMove(index, 1)} className="sm:!h-7 sm:!w-7">
+      <IconButton label="Move down" disabled={index === total - 1} onClick={() => onMove(index, 1)} className="pointer-fine:!h-7 pointer-fine:!w-7">
         <ArrowDown size={14} />
       </IconButton>
-      <IconButton label="Remove" onClick={() => onRemove(index)} className="hover:!bg-red-50 hover:!text-red-700 sm:!h-7 sm:!w-7">
+      <IconButton label="Remove" onClick={() => onRemove(index)} className="hover:!bg-red-50 hover:!text-red-700 pointer-fine:!h-7 pointer-fine:!w-7">
         <Trash2 size={14} />
       </IconButton>
     </div>
@@ -209,7 +196,8 @@ function ItemToolbar({
 }
 
 function Grid({ children }: { children: ReactNode }) {
-  return <div className="grid gap-3 sm:grid-cols-2">{children}</div>;
+  // Names and titles get the wide column; location and dates are short
+  return <div className="grid gap-3 sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">{children}</div>;
 }
 
 function EducationFields({ item, set }: { item: EducationItem; set: (k: keyof EducationItem, v: string) => void }) {

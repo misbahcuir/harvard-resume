@@ -1,11 +1,11 @@
 "use client";
 
-import { AnimatePresence, motion, Reorder } from "framer-motion";
-import { ArrowLeft, Check, ChevronDown, Eye, FileDown, FileText, Info, Loader2, Palette, PenLine, Plus, Redo2, Save, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
+import { motion, Reorder } from "framer-motion";
+import { ArrowLeft, Check, ChevronDown, Eye, FileDown, FileText, Info, Loader2, Palette, PenLine, Plus, Redo2, Save, Undo2, X, ZoomIn, ZoomOut, GripVertical } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SectionEditor } from "@/components/editor/SectionEditor";
 import { ScaledSheet } from "@/components/resume/ScaledSheet";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -42,6 +42,8 @@ function Editor({ resume }: { resume: Resume }) {
   const [sheet, setSheet] = useState<"design" | "download" | null>(null);
   // Phones: the page fits the screen by default; zoom doubles it so the text is readable
   const [zoomed, setZoomed] = useState(false);
+  // Leaving the editor (the page stays alive, hidden) closes any open sheet
+  useLayoutEffect(() => () => setSheet(null), []);
   const [newestSection, setNewestSection] = useState<string | null>(null);
   const { pages, counting } = usePdfPageCount(resume);
   const undo = useResumeStore((s) => s.undo);
@@ -129,7 +131,9 @@ function Editor({ resume }: { resume: Resume }) {
             <div>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="font-display text-xl font-semibold">Sections</h2>
-                <span className="text-xs text-ink-soft">Drag ⋮⋮ to reorder</span>
+                <span className="inline-flex items-center gap-1 text-xs text-ink-soft">
+                  Drag <GripVertical size={13} aria-label="the grip handle" className="text-ink-soft/70" /> to reorder
+                </span>
               </div>
               <Reorder.Group
                 axis="y"
@@ -176,17 +180,17 @@ function Editor({ resume }: { resume: Resume }) {
             <PreviewBar resume={resume} pages={pages} counting={counting} set={set} />
             <button
               onClick={() => setZoomed(!zoomed)}
-              className="mb-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-xs font-semibold text-ink active:scale-95 lg:hidden"
+              className="mb-3 inline-flex h-11 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-xs font-semibold text-ink active:scale-95 lg:hidden"
             >
               {zoomed ? <ZoomOut size={15} /> : <ZoomIn size={15} />} {zoomed ? "Fit to screen" : "Zoom in to read"}
             </button>
             <div className={clsx(zoomed && "-mx-4 overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-8 sm:px-8 lg:mx-0 lg:overflow-visible lg:px-0")}>
-              <motion.div layout className={clsx("paper-shadow overflow-hidden rounded-sm bg-white", zoomed && "w-[220%] sm:w-[160%] lg:w-auto")}>
+              <div className={clsx("paper-shadow overflow-hidden rounded-sm bg-white", zoomed && "w-[220%] sm:w-[160%] lg:w-auto")}>
                 <ScaledSheet resume={resume} showPageBreaks />
-              </motion.div>
+              </div>
             </div>
             <p className="mt-3 text-center text-xs text-ink-soft">
-              {pages !== null && pages > 1 && (resume.density ?? "standard") !== "compact"
+              {!counting && pages !== null && pages > 1 && (resume.density ?? "standard") !== "compact"
                 ? `Runs onto ${pages} pages. Try Compact spacing, or trim a few lines, if you need one page.`
                 : "Red lines mark page breaks. Harvard advisors recommend one page for most undergraduates."}
             </p>
@@ -194,7 +198,7 @@ function Editor({ resume }: { resume: Resume }) {
         </div>
       </div>
 
-      <MobileBar view={mobileView} onView={setMobileView} onSheet={setSheet} pages={pages} />
+      <MobileBar view={mobileView} onView={setMobileView} onSheet={setSheet} pages={counting ? null : pages} />
       <DesignSheet open={sheet === "design"} onClose={() => setSheet(null)} resume={resume} set={set} />
       <DownloadSheet open={sheet === "download"} onClose={() => setSheet(null)} resume={resume} pages={pages} counting={counting} />
     </div>
@@ -345,7 +349,7 @@ function DownloadSheet({
       description={
         <span className="inline-flex items-center gap-1.5">
           {counting ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-          {pages === null ? "Counting pages…" : `${pages} ${pages === 1 ? "page" : "pages"} · ${TEMPLATES[resume.templateId].name} · ${resume.pageSize === "A4" ? "A4" : "US Letter"}`}
+          {counting || pages === null ? "Checking pages…" : `${pages} ${pages === 1 ? "page" : "pages"} · ${TEMPLATES[resume.templateId].name} · ${resume.pageSize === "A4" ? "A4" : "US Letter"}`}
         </span>
       }
     >
@@ -415,28 +419,26 @@ function TopBar({ resume, set }: { resume: Resume; set: (fn: (d: Resume) => void
   }, [resume.updatedAt]);
 
   return (
-    <header className="z-20 flex items-center gap-2 border-b border-line bg-white px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4">
-      <Link href="/resumes" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-ink/5 hover:text-ink active:bg-ink/10" aria-label="Back to my resumes">
+    <header className="z-20 flex items-center gap-2 border-b border-line bg-white px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 lg:px-5">
+      <Link href="/resumes" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-ink/5 hover:text-ink active:bg-ink/10 pointer-fine:h-10 pointer-fine:w-10" aria-label="Back to my resumes">
         <ArrowLeft size={18} />
       </Link>
       <input
         value={resume.name}
         onChange={(e) => set((d) => void (d.name = e.target.value))}
         aria-label="Resume name"
-        className="h-10 min-w-0 flex-1 truncate rounded-lg bg-transparent px-2 font-display text-lg font-semibold hover:bg-paper focus:bg-paper focus:outline-none lg:max-w-xs"
+        className="h-11 min-w-0 flex-1 truncate rounded-lg pointer-fine:h-10 bg-transparent px-2 font-display text-lg font-semibold hover:bg-paper focus:bg-paper focus:outline-none lg:max-w-xs"
       />
       <span className="hidden items-center gap-1 text-xs text-ink-soft md:flex">
-        <AnimatePresence mode="wait" initial={false}>
           {savedFlash ? (
-            <motion.span key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1 text-emerald-700">
+            <span key="s" className="cr-fade flex items-center gap-1 text-emerald-700">
               <Check size={13} /> Saved
-            </motion.span>
+            </span>
           ) : (
-            <motion.span key="l" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-1">
+            <span key="l" className="cr-fade flex items-center gap-1">
               <Save size={13} /> Saved in this browser
-            </motion.span>
+            </span>
           )}
-        </AnimatePresence>
       </span>
       {/* Phones and tablets: undo/redo on the title row; template, size and downloads live in the bottom bar */}
       <div className="ml-auto lg:hidden">
@@ -460,9 +462,9 @@ function TopBar({ resume, set }: { resume: Resume; set: (fn: (d: Resume) => void
         <Button variant="primary" onClick={() => run("pdf")} disabled={!!busy}>
           {busy === "pdf" ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />} PDF
         </Button>
-        <button onClick={() => downloadJson(resume)} className="hidden text-xs text-ink-soft underline-offset-2 hover:text-ink hover:underline xl:block" title="Save a backup file you can import later">
-          Backup
-        </button>
+        <Button variant="ghost" onClick={() => downloadJson(resume)} title="Save a backup file you can restore later" className="px-3">
+          <Save size={16} /> Backup
+        </Button>
       </div>
     </header>
   );
@@ -490,14 +492,9 @@ function TemplatePicker({ resume, set }: { resume: Resume; set: (fn: (d: Resume)
         <Palette size={16} /> {TEMPLATES[resume.templateId].name}
         <ChevronDown size={14} className={clsx("transition", open && "rotate-180")} />
       </Button>
-      <AnimatePresence>
         {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: 0.15 }}
-            className="absolute right-0 top-12 z-40 w-[560px] rounded-2xl border border-line bg-white p-4 shadow-2xl"
+          <div
+            className="cr-in absolute right-0 top-12 z-40 w-[560px] rounded-2xl border border-line bg-white p-4 shadow-2xl"
           >
             <p className="mb-3 text-xs font-medium uppercase tracking-widest text-ink-soft">Switch template</p>
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
@@ -522,9 +519,8 @@ function TemplatePicker({ resume, set }: { resume: Resume; set: (fn: (d: Resume)
                 </button>
               ))}
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -536,9 +532,8 @@ function AddSection({ onAdd }: { onAdd: (type: Section["type"], title: string) =
       <Button variant="secondary" className="w-full border-dashed" onClick={() => setOpen(!open)}>
         <Plus size={16} /> Add section
       </Button>
-      <AnimatePresence>
         {open && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+          <div className="cr-in">
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {SECTION_PRESETS.map((p) => (
                 <button
@@ -554,9 +549,8 @@ function AddSection({ onAdd }: { onAdd: (type: Section["type"], title: string) =
                 </button>
               ))}
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -568,7 +562,7 @@ function UndoRedo({ id }: { id: string }) {
   const undo = useResumeStore((s) => s.undo);
   const redo = useResumeStore((s) => s.redo);
   const btn =
-    "flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-white text-ink transition hover:border-ink/25 disabled:cursor-not-allowed disabled:opacity-35";
+    "flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-white text-ink transition hover:border-ink/25 disabled:cursor-not-allowed disabled:opacity-35 pointer-fine:h-10 pointer-fine:w-10";
   return (
     <div className="flex gap-1">
       <button type="button" className={btn} onClick={() => undo(id)} disabled={!canUndo} aria-label="Undo" title="Undo (⌘Z / Ctrl+Z)">
@@ -592,28 +586,26 @@ const DENSITIES: { id: Density; label: string }[] = [
  * so the number always matches the download.
  */
 function usePdfPageCount(resume: Resume) {
-  const [pages, setPages] = useState<number | null>(null);
-  const [counting, setCounting] = useState(true);
+  // The count belongs to one version of the resume. After any edit it is stale until the new
+  // count arrives, so the badge shows "Checking" instead of an old, possibly wrong number.
+  const [result, setResult] = useState<{ for: Resume; pages: number } | null>(null);
   useEffect(() => {
     let cancelled = false;
     const t = setTimeout(async () => {
-      setCounting(true);
       try {
         const { countPdfPages } = await import("@/lib/export/pdf");
         const n = await countPdfPages(resume);
-        if (!cancelled) setPages(n);
+        if (!cancelled) setResult({ for: resume, pages: n });
       } catch {
         /* keep the last known count */
-      } finally {
-        if (!cancelled) setCounting(false);
       }
-    }, 1200);
+    }, 700);
     return () => {
       cancelled = true;
       clearTimeout(t);
     };
   }, [resume]);
-  return { pages, counting };
+  return { pages: result?.pages ?? null, counting: result?.for !== resume };
 }
 
 /** Above the preview: page count of the PDF and the spacing switch. */
@@ -634,13 +626,13 @@ function PreviewBar({
       <span
         className={clsx(
           "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition",
-          pages === null ? "bg-paper text-ink-soft" : pages === 1 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800",
+          counting || pages === null ? "bg-paper text-ink-soft" : pages === 1 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800",
         )}
         aria-live="polite"
         title="Page count of the PDF you will download"
       >
         {counting ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
-        {pages === null ? "Counting pages…" : `${pages} ${pages === 1 ? "page" : "pages"} in PDF`}
+        {counting ? "Checking pages…" : `${pages} ${pages === 1 ? "page" : "pages"} in PDF`}
       </span>
       <div className="flex items-center gap-2">
         <span className="text-xs font-medium text-ink-soft">Spacing</span>
@@ -652,7 +644,7 @@ function PreviewBar({
               aria-checked={density === d.id}
               onClick={() => set((r) => void (r.density = d.id))}
               className={clsx(
-                "rounded-md px-2.5 py-1 text-xs font-semibold transition",
+                "min-h-11 rounded-md px-3 text-xs font-semibold transition pointer-fine:min-h-0 pointer-fine:px-2.5 pointer-fine:py-1",
                 density === d.id ? "bg-crimson text-white" : "text-ink-soft hover:bg-paper hover:text-ink",
               )}
             >

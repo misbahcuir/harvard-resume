@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowRight, Check, PenLine } from "lucide-react";
 import clsx from "clsx";
 import { useMemo, useState } from "react";
@@ -9,7 +9,7 @@ import { researchSampleResume, sampleResume } from "@/lib/sample";
 import { TEMPLATE_LIST, TEMPLATES, type FontKey } from "@/lib/templates";
 import type { Resume, TemplateId } from "@/lib/types";
 
-const ease = [0.22, 1, 0.36, 1] as const;
+import { reveal } from "@/lib/motion";
 
 /** What each template is for, and its accent tint. */
 const META: Record<TemplateId, { bestFor: string; dot: string; wash: string; uses: string[] }> = {
@@ -76,10 +76,7 @@ export function TemplateGallery({ onUse }: { onUse: (id: TemplateId) => void }) 
   return (
     <section id="templates" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20 lg:py-24">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-60px" }}
-        transition={{ duration: 0.55, ease }}
+        {...reveal()}
         className="flex flex-col items-center gap-5 text-center md:flex-row md:items-end md:justify-between md:text-left"
       >
         <div className="max-w-xl">
@@ -128,15 +125,7 @@ export function TemplateGallery({ onUse }: { onUse: (id: TemplateId) => void }) 
       <div className="mt-6 overflow-hidden rounded-[28px] border border-line bg-white">
         <div className="grid lg:grid-cols-[0.85fr_1.15fr]">
           <div className="flex flex-col p-6 sm:p-10">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={active}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.3, ease }}
-                className="flex flex-1 flex-col"
-              >
+            <div key={active} className="cr-in flex flex-1 flex-col">
                 <p className="flex items-center gap-2 text-sm font-medium text-ink-soft">
                   <span className={clsx("h-2.5 w-2.5 rounded-full", m.dot)} /> {m.bestFor}
                 </p>
@@ -172,23 +161,13 @@ export function TemplateGallery({ onUse }: { onUse: (id: TemplateId) => void }) 
                     Use the {t.name} template <ArrowRight size={17} />
                   </button>
                 </div>
-              </motion.div>
-            </AnimatePresence>
+              </div>
           </div>
 
           <div className={clsx("relative h-[420px] overflow-hidden bg-gradient-to-br px-6 pt-8 transition-colors duration-500 sm:h-[560px] sm:px-14 sm:pt-12", m.wash)}>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={active}
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.4, ease }}
-                className="paper-shadow mx-auto max-w-[520px] overflow-hidden rounded-sm bg-white"
-              >
+            <div key={active} className="cr-in paper-shadow mx-auto max-w-[520px] overflow-hidden rounded-sm bg-white">
                 <ScaledSheet resume={previews[active]} clip />
-              </motion.div>
-            </AnimatePresence>
+              </div>
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white/90 to-transparent" />
           </div>
         </div>

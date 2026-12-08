@@ -1,15 +1,16 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Download, Eye, FileText, Loader2, PenLine, X } from "lucide-react";
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { ScaledSheet } from "@/components/resume/ScaledSheet";
 import { downloadPdf } from "@/lib/export/download";
 import { academicSampleResume, earlyCareerSampleResume, industrySampleResume, researchSampleResume, sampleResume } from "@/lib/sample";
 import { useResumeStore } from "@/lib/store";
 import { TEMPLATES } from "@/lib/templates";
+import { reveal } from "@/lib/motion";
 import type { Resume, TemplateId } from "@/lib/types";
 
 interface Sample {
@@ -26,12 +27,11 @@ interface Sample {
 const SAMPLES: Sample[] = [
   { key: "graduate", title: "Graduate resume", who: "Recent graduates applying for first jobs and graduate programs", templateId: "classic", kind: "resume", pages: 1, make: sampleResume },
   { key: "industry", title: "Industry resume", who: "Experienced professionals and PhD-to-industry moves", templateId: "modern", kind: "resume", pages: 2, make: industrySampleResume },
-  { key: "academic", title: "Academic CV", who: "Fellowships, postdocs and faculty applications", templateId: "scholar", kind: "cv", pages: 4, make: academicSampleResume },
+  { key: "academic", title: "Academic CV", who: "Fellowships, postdocs and faculty applications", templateId: "scholar", kind: "cv", pages: 3, make: academicSampleResume },
   { key: "early", title: "Early-career CV", who: "Master's graduates, research assistants and PhD applicants", templateId: "garamond", kind: "cv", pages: 2, make: earlyCareerSampleResume },
   { key: "research", title: "Research CV", who: "Postdocs, labs and research positions", templateId: "academic", kind: "cv", pages: 3, make: researchSampleResume },
 ];
 
-const ease = [0.22, 1, 0.36, 1] as const;
 
 /** Example resumes and CVs as a document viewer: pick one, see its pages, download or open it. */
 export function SampleResumes() {
@@ -40,6 +40,20 @@ export function SampleResumes() {
   const [activeKey, setActiveKey] = useState(SAMPLES[0].key);
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState(false);
+  useLayoutEffect(() => () => setViewing(false), []); // hidden by navigation: close the reader
+
+  // Reader open: Escape closes it and the page behind doesn't scroll
+  useEffect(() => {
+    if (!viewing) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setViewing(false);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [viewing]);
 
   // Stable versions for prerendered previews; fresh copies are made when someone uses one.
   const previews = useMemo(() => Object.fromEntries(SAMPLES.map((s) => [s.key, s.make(s.templateId, { stable: true })])) as Record<string, Resume>, []);
@@ -63,10 +77,7 @@ export function SampleResumes() {
     <section id="samples" className="scroll-mt-20 bg-white/70 py-14 sm:py-20 lg:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.55, ease }}
+          {...reveal()}
           className="max-w-2xl"
         >
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-crimson">Examples</p>
@@ -122,15 +133,8 @@ export function SampleResumes() {
           {/* Viewer */}
           <div className="min-w-0 overflow-hidden rounded-[28px] border border-line bg-paper-deep/60">
             <div className="relative h-[460px] overflow-hidden px-6 pt-8 sm:h-[560px] sm:px-14 sm:pt-12">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={s.key}
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.4, ease }}
-                  className="relative isolate mx-auto max-w-[500px]"
-                >
+              {/* Switching samples: the new one fades in (CSS, so it always completes) */}
+                <div key={s.key} className="cr-in relative isolate mx-auto max-w-[500px]">
                   {/* the sheets behind the first page: one per extra page */}
                   {Array.from({ length: s.pages - 1 }).map((_, i) => (
                     <div
@@ -145,8 +149,7 @@ export function SampleResumes() {
                       <ScaledSheet resume={doc} clip />
                     </div>
                   </button>
-                </motion.div>
-              </AnimatePresence>
+                </div>
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-paper-deep to-transparent" />
             </div>
 
@@ -178,35 +181,23 @@ export function SampleResumes() {
       </div>
 
       {/* Full document reader */}
-      <AnimatePresence>
+      {/* Opens on click and closes at once: no exit animation that could leave a backdrop behind */}
         {viewing && (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/50 p-4 backdrop-blur-sm sm:p-8"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <div
+            className="cr-fade fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto overscroll-contain bg-ink/60 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-8"
             onClick={() => setViewing(false)}
           >
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label={s.title}
-              className="w-full max-w-[760px]"
-              initial={{ y: 24, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 16, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-            >
+            <div role="dialog" aria-modal="true" aria-label={s.title} className="cr-pop w-full max-w-[760px]" onClick={(e) => e.stopPropagation()}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-white">
                 <p className="font-semibold">{s.title}</p>
                 <div className="flex items-center gap-2">
-                  <button onClick={download} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-semibold text-ink">
+                  <button onClick={download} className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-semibold text-ink">
                     <Download size={14} /> Download PDF
                   </button>
-                  <button onClick={use} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-crimson px-3 text-xs font-semibold">
+                  <button onClick={use} className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-crimson px-3 text-xs font-semibold">
                     <PenLine size={14} /> Open in editor
                   </button>
-                  <button onClick={() => setViewing(false)} aria-label="Close" className="rounded-full p-1.5 hover:bg-white/15">
+                  <button onClick={() => setViewing(false)} aria-label="Close" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/15">
                     <X size={18} />
                   </button>
                 </div>
@@ -214,10 +205,9 @@ export function SampleResumes() {
               <div className="paper-shadow overflow-hidden rounded-sm bg-white">
                 <ScaledSheet resume={doc} showPageBreaks />
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
-      </AnimatePresence>
     </section>
   );
 }

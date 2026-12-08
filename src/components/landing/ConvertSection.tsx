@@ -7,13 +7,7 @@ import { useMemo, useRef, useState } from "react";
 import { ScaledSheet } from "@/components/resume/ScaledSheet";
 import { sampleResume } from "@/lib/sample";
 
-const ease = [0.22, 1, 0.36, 1] as const;
-const reveal = (delay = 0) => ({
-  initial: { opacity: 0, y: 20 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: "-60px" },
-  transition: { delay, duration: 0.55, ease },
-});
+import { reveal } from "@/lib/motion";
 
 const STEPS = [
   { n: "1", title: "Upload your CV", text: "A PDF, Word (.docx) or text file. It is read here on your device." },
@@ -28,7 +22,7 @@ export function ConvertSection({ onFile }: { onFile: (f: File | null) => void })
   const after = useMemo(() => sampleResume("classic", { stable: true }), []);
 
   return (
-    <section id="convert" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20 lg:py-24">
+    <section id="convert" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-14 pt-6 sm:px-6 sm:pb-20 sm:pt-10 lg:pb-24 lg:pt-12">
       <motion.div {...reveal()} className="mx-auto max-w-2xl text-center">
         <p className="inline-flex items-center gap-2 rounded-full bg-crimson-soft px-3 py-1 text-xs font-semibold text-crimson">
           <Sparkles size={13} /> Already have a CV?

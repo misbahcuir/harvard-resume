@@ -15,7 +15,7 @@ export const Button = forwardRef<
       className={clsx(
         "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson",
         size === "sm" && "h-8 px-3 text-sm",
-        size === "md" && "h-10 px-4 text-sm",
+        size === "md" && "h-11 px-4 text-sm pointer-fine:h-10",
         size === "lg" && "h-12 px-6 text-base",
         variant === "primary" && "bg-crimson text-white shadow-sm hover:bg-crimson-dark",
         variant === "secondary" && "border border-line bg-white text-ink hover:border-ink/30 hover:bg-paper",
@@ -32,7 +32,7 @@ const fieldBase =
   "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-soft/60 transition focus:border-crimson focus:outline-none focus:ring-2 focus:ring-crimson/15";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={clsx(fieldBase, "h-10", props.className)} />;
+  return <input {...props} className={clsx(fieldBase, "h-11 pointer-fine:h-10", props.className)} />;
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -56,7 +56,7 @@ export function IconButton({ label, className, ...props }: ButtonHTMLAttributes<
       aria-label={label}
       title={label}
       className={clsx(
-        "inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft active:bg-ink/10 sm:h-8 sm:w-8 sm:rounded-md transition hover:bg-ink/5 hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent",
+        "inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-soft active:bg-ink/10 pointer-fine:h-8 pointer-fine:w-8 pointer-fine:rounded-md transition hover:bg-ink/5 hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent",
         className,
       )}
       {...props}

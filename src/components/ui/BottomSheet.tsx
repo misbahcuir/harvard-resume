@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, type PanInfo } from "framer-motion";
+import { motion, type PanInfo } from "framer-motion";
 import { X } from "lucide-react";
 import clsx from "clsx";
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
@@ -62,16 +62,11 @@ export function BottomSheet({
     if (info.offset.y > 90 || info.velocity.y > 500) onClose();
   };
 
+  // Closing removes the sheet at once (no exit animation to wait on), so a backdrop can never be left behind.
+  if (!open) return null;
+
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 backdrop-blur-[2px] sm:items-center sm:p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-        >
+        <div className="cr-fade fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 sm:items-center sm:p-4" onClick={onClose}>
           <motion.div
             role="dialog"
             aria-modal="true"
@@ -79,11 +74,8 @@ export function BottomSheet({
             className={clsx(
               "relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl sm:rounded-2xl",
               wide ? "sm:max-w-lg" : "sm:max-w-md",
+              phone ? "cr-sheet" : "cr-pop",
             )}
-            initial={phone ? { y: "100%" } : { y: 24, scale: 0.97, opacity: 0 }}
-            animate={phone ? { y: 0 } : { y: 0, scale: 1, opacity: 1 }}
-            exit={phone ? { y: "100%" } : { y: 12, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 420, damping: 38 }}
             drag={phone ? "y" : false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
@@ -116,8 +108,6 @@ export function BottomSheet({
               {children}
             </div>
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        </div>
   );
 }
