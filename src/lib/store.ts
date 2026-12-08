@@ -17,13 +17,25 @@ interface ResumeState {
   /** Mutate a copy of the resume; updatedAt is bumped automatically. */
   update: (id: string, recipe: (draft: Resume) => void) => void;
   importResume: (resume: Resume) => string;
+  /** Undo / redo history per resume (in memory only, not saved). */
+  past: Record<string, Resume[]>;
+  future: Record<string, Resume[]>;
+  undo: (id: string) => void;
+  redo: (id: string) => void;
 }
+
+const HISTORY_LIMIT = 100;
+/** Edits closer together than this are one undo step (a burst of typing). */
+const GROUP_MS = 700;
+const lastEdit: Record<string, number> = {};
 
 export const useResumeStore = create<ResumeState>()(
   persist(
     (set, get) => ({
       resumes: [],
       activeId: null,
+      past: {},
+      future: {},
       create: (templateId, withSample) => {
         const r = withSample ? sampleResume(templateId) : blankResume(templateId);
         set((s) => ({ resumes: [r, ...s.resumes], activeId: r.id }));
@@ -44,15 +56,49 @@ export const useResumeStore = create<ResumeState>()(
         })),
       setActive: (id) => set({ activeId: id }),
       update: (id, recipe) =>
-        set((s) => ({
-          resumes: s.resumes.map((r) => {
-            if (r.id !== id) return r;
-            const draft = structuredClone(r);
-            recipe(draft);
-            draft.updatedAt = Date.now();
-            return draft;
-          }),
-        })),
+        set((s) => {
+          const current = s.resumes.find((r) => r.id === id);
+          if (!current) return s;
+          const draft = structuredClone(current);
+          recipe(draft);
+          draft.updatedAt = Date.now();
+          // Start a new undo step unless this edit continues a burst of typing
+          const now = Date.now();
+          const newStep = now - (lastEdit[id] ?? 0) > GROUP_MS;
+          lastEdit[id] = now;
+          const past = newStep ? [...(s.past[id] ?? []), current].slice(-HISTORY_LIMIT) : (s.past[id] ?? []);
+          return {
+            resumes: s.resumes.map((r) => (r.id === id ? draft : r)),
+            past: { ...s.past, [id]: past },
+            future: { ...s.future, [id]: [] },
+          };
+        }),
+      undo: (id) =>
+        set((s) => {
+          const past = s.past[id] ?? [];
+          const current = s.resumes.find((r) => r.id === id);
+          if (!past.length || !current) return s;
+          const prev = past[past.length - 1];
+          lastEdit[id] = 0;
+          return {
+            resumes: s.resumes.map((r) => (r.id === id ? { ...prev, updatedAt: Date.now() } : r)),
+            past: { ...s.past, [id]: past.slice(0, -1) },
+            future: { ...s.future, [id]: [current, ...(s.future[id] ?? [])].slice(0, HISTORY_LIMIT) },
+          };
+        }),
+      redo: (id) =>
+        set((s) => {
+          const future = s.future[id] ?? [];
+          const current = s.resumes.find((r) => r.id === id);
+          if (!future.length || !current) return s;
+          const next = future[0];
+          lastEdit[id] = 0;
+          return {
+            resumes: s.resumes.map((r) => (r.id === id ? { ...next, updatedAt: Date.now() } : r)),
+            past: { ...s.past, [id]: [...(s.past[id] ?? []), current].slice(-HISTORY_LIMIT) },
+            future: { ...s.future, [id]: future.slice(1) },
+          };
+        }),
       importResume: (resume) => {
         const now = Date.now();
         const r: Resume = { ...resume, id: uid(), createdAt: now, updatedAt: now };
@@ -64,6 +110,8 @@ export const useResumeStore = create<ResumeState>()(
       name: "harvard-resume-builder:v1",
       storage: createJSONStorage(() => localStorage),
       version: 1,
+      // Only the resumes are saved; undo history stays in memory.
+      partialize: (s) => ({ resumes: s.resumes, activeId: s.activeId }),
     },
   ),
 );

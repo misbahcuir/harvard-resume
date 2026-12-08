@@ -1,4 +1,4 @@
-import type { TemplateId } from "./types";
+import type { Density, Resume, TemplateId } from "./types";
 
 export type FontKey = "carlito" | "tinos" | "garamond" | "arimo";
 
@@ -176,3 +176,25 @@ export const PAGE_DIMENSIONS = {
   LETTER: { width: 8.5, height: 11 },
   A4: { width: 8.27, height: 11.69 },
 } as const;
+
+const DENSITY: Record<Density, { size: number; gap: number; margin: number }> = {
+  compact: { size: -0.5, gap: 0.7, margin: -0.15 },
+  standard: { size: 0, gap: 1, margin: 0 },
+  roomy: { size: 0.5, gap: 1.3, margin: 0 },
+};
+
+/** The template's style adjusted for the resume's spacing setting. Used by preview, PDF and Word alike. */
+export function styleFor(resume: Pick<Resume, "templateId" | "density">): TemplateStyle {
+  const t = TEMPLATES[resume.templateId];
+  const d = DENSITY[resume.density ?? "standard"];
+  if (d.size === 0 && d.gap === 1 && d.margin === 0) return t;
+  return {
+    ...t,
+    size: t.size + d.size,
+    nameSize: t.nameSize + d.size * 2,
+    heading: { ...t.heading, size: t.heading.size + d.size },
+    sectionGap: Math.round(t.sectionGap * d.gap * 10) / 10,
+    entryGap: Math.round(t.entryGap * d.gap * 10) / 10,
+    margin: Math.max(0.5, t.margin + d.margin),
+  };
+}

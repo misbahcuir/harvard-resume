@@ -54,10 +54,10 @@ export function ConvertSection({ onFile }: { onFile: (f: File | null) => void })
             {STEPS.map((s) => (
               <li key={s.n} className="flex gap-4">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink font-hero text-sm font-bold text-white">{s.n}</span>
-                <span>
-                  <span className="block font-semibold">{s.title}</span>
-                  <span className="block text-sm leading-relaxed text-ink-soft">{s.text}</span>
-                </span>
+                <div>
+                  <h3 className="font-semibold">{s.title}</h3>
+                  <p className="text-sm leading-relaxed text-ink-soft">{s.text}</p>
+                </div>
               </li>
             ))}
           </ol>

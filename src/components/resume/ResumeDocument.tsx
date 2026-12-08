@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Resume, Section } from "@/lib/types";
-import { CSS_FONTS, PAGE_DIMENSIONS, TEMPLATES, type TemplateStyle } from "@/lib/templates";
+import { CSS_FONTS, PAGE_DIMENSIONS, styleFor, type TemplateStyle } from "@/lib/templates";
 import { contactParts, parseRich, richLines, splitDegree, visibleSections, type RichLine } from "@/lib/resume-utils";
 
 /**
@@ -8,7 +8,7 @@ import { contactParts, parseRich, richLines, splitDegree, visibleSections, type 
  * Mirrors the PDF and DOCX renderers so the preview matches the downloads.
  */
 export function ResumeDocument({ resume, showPageBreaks = false }: { resume: Resume; showPageBreaks?: boolean }) {
-  const t = TEMPLATES[resume.templateId];
+  const t = styleFor(resume);
   const page = PAGE_DIMENSIONS[resume.pageSize];
   const p = resume.personal;
   const contact = contactParts(p);

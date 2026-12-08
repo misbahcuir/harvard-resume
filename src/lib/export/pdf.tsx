@@ -3,7 +3,7 @@
 import { Document, Font, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import type { Resume, Section } from "../types";
-import { TEMPLATES, type FontKey, type TemplateStyle } from "../templates";
+import { styleFor, type FontKey, type TemplateStyle } from "../templates";
 import { contactParts, parseRich, richLines, splitDegree, visibleSections, type RichLine } from "../resume-utils";
 
 const FONT_FILES: Record<FontKey, { family: string; prefix: string }> = {
@@ -72,7 +72,7 @@ function Rich({ text, bold }: { text: string; bold?: boolean }) {
 }
 
 function ResumePdf({ resume }: { resume: Resume }) {
-  const t = TEMPLATES[resume.templateId];
+  const t = styleFor(resume);
   const s = makeStyles(t);
   const p = resume.personal;
   const contact = contactParts(p);
@@ -122,10 +122,9 @@ function ResumePdf({ resume }: { resume: Resume }) {
   const indent = t.indentDetails ? 18 : 0;
   const bulletIndent = t.indentDetails ? 18 : 10;
 
-  const renderSection = (section: Section) => (
-    <View key={section.id} style={{ marginTop: t.sectionGap }}>
+  const renderSection = (section: Section) => {
+    const heading = (
       <Text
-        minPresenceAhead={36}
         style={{
           fontSize: t.heading.size,
           fontWeight: 700,
@@ -139,9 +138,12 @@ function ResumePdf({ resume }: { resume: Resume }) {
       >
         {section.title}
       </Text>
+    );
 
-      {section.type === "education" &&
-        section.items.map((e, i) => {
+    // Each entry is its own block, so the heading can be kept with the first one.
+    let body: ReactNode[] = [];
+    if (section.type === "education")
+      body = section.items.map((e, i) => {
           const [lead, rest] = splitDegree(e.degree);
           const details = richLines(e.details);
           const grade = (e.grade ?? "").trim();
@@ -168,10 +170,10 @@ function ResumePdf({ resume }: { resume: Resume }) {
               {details.length > 0 && <Lines items={details} lineIndent={indent} forceBullets={t.detailsAsBullets} />}
             </View>
           );
-        })}
+        });
 
-      {section.type === "experience" &&
-        section.items.map((e, i) => (
+    if (section.type === "experience")
+      body = section.items.map((e, i) => (
           <View key={e.id} style={{ marginTop: i ? t.entryGap : 0 }}>
             <View wrap={false} minPresenceAhead={14}>
               <Row left={<Text style={s.bold}>{e.organization}</Text>} right={e.location} />
@@ -181,10 +183,10 @@ function ResumePdf({ resume }: { resume: Resume }) {
             </View>
             {richLines(e.bullets, true).length > 0 && <Lines items={richLines(e.bullets, true)} lineIndent={bulletIndent} forceBullets />}
           </View>
-        ))}
+        ));
 
-      {section.type === "list" &&
-        section.items.map((it, i) =>
+    if (section.type === "list")
+      body = section.items.map((it, i) =>
           t.listAsBullets ? (
             <Lines key={it.id} items={[{ text: it.text, right: it.date, bullet: true }]} lineIndent={0} forceBullets />
           ) : (
@@ -192,23 +194,34 @@ function ResumePdf({ resume }: { resume: Resume }) {
               <Lines items={[{ text: it.text, right: it.date, bullet: false }]} lineIndent={0} forceBullets={false} />
             </View>
           ),
-        )}
+        );
 
-      {section.type === "skills" &&
-        section.items.map((it) => (
+    if (section.type === "skills")
+      body = section.items.map((it) => (
           <Text key={it.id} style={{ textAlign: "justify" }}>
             {it.label ? <Text style={s.bold}>{it.label}: </Text> : null}
             <Rich text={it.value} />
           </Text>
-        ))}
+        ));
 
-      {section.type === "text" && (
-        <Text style={{ textAlign: "justify" }}>
+    if (section.type === "text")
+      body = [
+        <Text key="text" style={{ textAlign: "justify" }}>
           <Rich text={section.content} />
-        </Text>
-      )}
-    </View>
-  );
+        </Text>,
+      ];
+
+    return (
+      <View key={section.id} style={{ marginTop: t.sectionGap }}>
+        {/* Never leave a heading alone at the bottom of a page */}
+        <View wrap={false}>
+          {heading}
+          {body[0]}
+        </View>
+        {body.slice(1)}
+      </View>
+    );
+  };
 
   return (
     <Document title={`${p.fullName || "Resume"}`} author={p.fullName} creator="Harvard-Style Resume Builder">
@@ -243,4 +256,12 @@ function ResumePdf({ resume }: { resume: Resume }) {
 export async function resumeToPdfBlob(resume: Resume): Promise<Blob> {
   registerFonts();
   return pdf(<ResumePdf resume={resume} />).toBlob();
+}
+
+/** Page count of the PDF this resume would download as (the same renderer, so it always matches). */
+export async function countPdfPages(resume: Resume): Promise<number> {
+  const blob = await resumeToPdfBlob(resume);
+  const text = await blob.text();
+  // Page objects are written uncompressed as "/Type /Page" (the page tree is "/Type /Pages")
+  return Math.max(1, (text.match(/\/Type \/Page\b/g) ?? []).length);
 }

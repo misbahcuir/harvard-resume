@@ -1,10 +1,11 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowDown, ArrowRight, Bold, Check, Download, Italic, List, PenLine } from "lucide-react";
+import { ArrowDown, ArrowRight, Bold, Download, Italic, List, PenLine } from "lucide-react";
 import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { ScaledSheet } from "@/components/resume/ScaledSheet";
+import { HeroCopy } from "./HeroCopy";
 import { sampleResume } from "@/lib/sample";
 import { TEMPLATE_LIST } from "@/lib/templates";
 import type { TemplateId } from "@/lib/types";
@@ -59,25 +60,7 @@ export function HeroBuilder({ onStart }: { onStart: () => void }) {
       <div className="relative mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_1fr] lg:gap-12 lg:py-10">
         {/* Copy */}
         <div className="min-w-0 text-center lg:text-left">
-          <motion.p
-            {...enter(0)}
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-white/80 px-3 py-1 text-xs font-medium text-ink-soft shadow-sm"
-          >
-            <PenLine size={13} className="text-crimson" /> Free · No account · PDF and Word
-          </motion.p>
-
-          <motion.h1
-            {...enter(0.08)}
-            className="mt-6 font-hero text-[2.5rem] font-bold leading-[1.05] tracking-[-0.04em] text-ink sm:text-[3.4rem] xl:text-[3.75rem]"
-          >
-            Harvard‑style resumes,
-            <span className="block text-crimson">built from scratch.</span>
-          </motion.h1>
-
-          <motion.p {...enter(0.16)} className="mx-auto mt-5 max-w-lg text-base leading-relaxed text-ink-soft sm:text-lg lg:mx-0">
-            For students, graduates and researchers. Pick one of five templates modeled on Harvard career-office examples, fill in guided
-            sections, and watch the page set itself as you type.
-          </motion.p>
+          <HeroCopy />
 
           <motion.div {...enter(0.24)} className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">
             <button
@@ -94,21 +77,10 @@ export function HeroBuilder({ onStart }: { onStart: () => void }) {
             </a>
           </motion.div>
 
-          <motion.ul {...enter(0.32)} className="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-ink-soft lg:justify-start">
-            {["5 Harvard-style templates", "Live preview as you type", "PDF and Word download"].map((f) => (
-              <li key={f} className="flex items-center gap-2 whitespace-nowrap">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-crimson-soft text-crimson">
-                  <Check size={12} strokeWidth={3} />
-                </span>
-                {f}
-              </li>
-            ))}
-          </motion.ul>
-
           <motion.a
-            {...enter(0.4)}
+            {...enter(0.32)}
             href="#convert"
-            className="group mt-7 inline-flex items-center gap-2 text-sm font-medium text-ink-soft transition hover:text-crimson"
+            className="group mt-6 inline-flex items-center gap-2 py-1.5 text-sm font-medium text-ink-soft transition hover:text-crimson"
           >
             Already have a CV? Convert it to Harvard style
             <ArrowDown size={15} className="transition group-hover:translate-y-0.5" />

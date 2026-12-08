@@ -12,14 +12,14 @@ import {
   type IParagraphOptions,
 } from "docx";
 import type { Resume, Section } from "../types";
-import { PAGE_DIMENSIONS, TEMPLATES, type TemplateStyle } from "../templates";
+import { PAGE_DIMENSIONS, styleFor, type TemplateStyle } from "../templates";
 import { contactParts, parseRich, richLines, splitDegree, visibleSections, type RichLine } from "../resume-utils";
 
 const TWIP = 1440; // twips per inch
 const pt = (n: number) => Math.round(n * 20); // points → twips (spacing)
 
 export async function resumeToDocxBlob(resume: Resume): Promise<Blob> {
-  const t = TEMPLATES[resume.templateId];
+  const t = styleFor(resume);
   const page = PAGE_DIMENSIONS[resume.pageSize];
   const contentWidth = Math.round((page.width - 2 * t.margin) * TWIP);
   const size = Math.round(t.size * 2); // half-points

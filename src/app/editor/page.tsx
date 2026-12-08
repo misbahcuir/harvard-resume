@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, Reorder } from "framer-motion";
-import { ArrowLeft, Check, ChevronDown, FileDown, FileText, Info, Loader2, Palette, Plus, Save, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, FileDown, FileText, Info, Loader2, Palette, Plus, Redo2, Save, Undo2, X } from "lucide-react";
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,7 @@ import { downloadDocx, downloadJson, downloadPdf } from "@/lib/export/download";
 import { SECTION_PRESETS, newSection } from "@/lib/sample";
 import { useHydrated, useResumeStore } from "@/lib/store";
 import { TEMPLATES, TEMPLATE_LIST } from "@/lib/templates";
-import type { PersonalInfo, Resume, Section } from "@/lib/types";
+import type { Density, PersonalInfo, Resume, Section } from "@/lib/types";
 
 export default function EditorPage() {
   const hydrated = useHydrated();
@@ -39,6 +39,27 @@ function Editor({ resume }: { resume: Resume }) {
   const set = (fn: (d: Resume) => void) => update(resume.id, fn);
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
   const [newestSection, setNewestSection] = useState<string | null>(null);
+  const { pages, counting } = usePdfPageCount(resume);
+  const undo = useResumeStore((s) => s.undo);
+  const redo = useResumeStore((s) => s.redo);
+
+  // ⌘Z / Ctrl+Z undo, ⌘⇧Z / Ctrl+Y redo, across the whole editor
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo(resume.id);
+        else undo(resume.id);
+      } else if (k === "y") {
+        e.preventDefault();
+        redo(resume.id);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [resume.id, undo, redo]);
 
   const setPersonal = (k: keyof PersonalInfo, v: string) => set((d) => void (d.personal[k] = v));
   const updateSection = (id: string) => (fn: (s: Section) => void) =>
@@ -152,8 +173,7 @@ function Editor({ resume }: { resume: Resume }) {
             </div>
 
             <p className="pb-6 text-center text-xs text-ink-soft">
-              Formatting tip: <code className="rounded bg-paper-deep px-1">*italic*</code> and <code className="rounded bg-paper-deep px-1">**bold**</code> work in
-              any text field.
+              Tip: select text in a details or bullet box and use <b>B</b> or <i>I</i> to format it. ⌘Z / Ctrl+Z undoes any change.
             </p>
           </div>
         </div>
@@ -161,10 +181,15 @@ function Editor({ resume }: { resume: Resume }) {
         {/* Preview */}
         <div className={clsx("min-h-0 flex-1 overflow-y-auto bg-paper-deep/70", mobileView === "edit" && "hidden lg:block")}>
           <div className="mx-auto max-w-[820px] p-4 sm:p-8">
+            <PreviewBar resume={resume} pages={pages} counting={counting} set={set} />
             <motion.div layout className="paper-shadow overflow-hidden rounded-sm bg-white">
               <ScaledSheet resume={resume} showPageBreaks />
             </motion.div>
-            <p className="mt-3 text-center text-xs text-ink-soft">Red lines mark page breaks. Harvard advisors recommend one page for most undergraduates.</p>
+            <p className="mt-3 text-center text-xs text-ink-soft">
+              {pages !== null && pages > 1 && (resume.density ?? "standard") !== "compact"
+                ? `Runs onto ${pages} pages. Try Compact spacing, or trim a few lines, if you need one page.`
+                : "Red lines mark page breaks. Harvard advisors recommend one page for most undergraduates."}
+            </p>
           </div>
         </div>
       </div>
@@ -224,6 +249,7 @@ function TopBar({ resume, set }: { resume: Resume; set: (fn: (d: Resume) => void
         </AnimatePresence>
       </span>
       <div className="ml-auto flex flex-wrap items-center gap-2">
+        <UndoRedo id={resume.id} />
         <TemplatePicker resume={resume} set={set} />
         <select
           aria-label="Page size"
@@ -337,6 +363,110 @@ function AddSection({ onAdd }: { onAdd: (type: Section["type"], title: string) =
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+/** Undo / redo buttons; disabled when there is nothing to undo or redo. */
+function UndoRedo({ id }: { id: string }) {
+  const canUndo = useResumeStore((s) => (s.past[id]?.length ?? 0) > 0);
+  const canRedo = useResumeStore((s) => (s.future[id]?.length ?? 0) > 0);
+  const undo = useResumeStore((s) => s.undo);
+  const redo = useResumeStore((s) => s.redo);
+  const btn =
+    "flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-white text-ink transition hover:border-ink/25 disabled:cursor-not-allowed disabled:opacity-35";
+  return (
+    <div className="flex gap-1">
+      <button type="button" className={btn} onClick={() => undo(id)} disabled={!canUndo} aria-label="Undo" title="Undo (⌘Z / Ctrl+Z)">
+        <Undo2 size={16} />
+      </button>
+      <button type="button" className={btn} onClick={() => redo(id)} disabled={!canRedo} aria-label="Redo" title="Redo (⌘⇧Z / Ctrl+Y)">
+        <Redo2 size={16} />
+      </button>
+    </div>
+  );
+}
+
+const DENSITIES: { id: Density; label: string }[] = [
+  { id: "compact", label: "Compact" },
+  { id: "standard", label: "Standard" },
+  { id: "roomy", label: "Roomy" },
+];
+
+/**
+ * Exact page count: renders the real PDF in the background shortly after editing pauses,
+ * so the number always matches the download.
+ */
+function usePdfPageCount(resume: Resume) {
+  const [pages, setPages] = useState<number | null>(null);
+  const [counting, setCounting] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      setCounting(true);
+      try {
+        const { countPdfPages } = await import("@/lib/export/pdf");
+        const n = await countPdfPages(resume);
+        if (!cancelled) setPages(n);
+      } catch {
+        /* keep the last known count */
+      } finally {
+        if (!cancelled) setCounting(false);
+      }
+    }, 1200);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [resume]);
+  return { pages, counting };
+}
+
+/** Above the preview: page count of the PDF and the spacing switch. */
+function PreviewBar({
+  resume,
+  pages,
+  counting,
+  set,
+}: {
+  resume: Resume;
+  pages: number | null;
+  counting: boolean;
+  set: (fn: (d: Resume) => void) => void;
+}) {
+  const density = resume.density ?? "standard";
+  return (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <span
+        className={clsx(
+          "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition",
+          pages === null ? "bg-paper text-ink-soft" : pages === 1 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800",
+        )}
+        aria-live="polite"
+        title="Page count of the PDF you will download"
+      >
+        {counting ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
+        {pages === null ? "Counting pages…" : `${pages} ${pages === 1 ? "page" : "pages"} in PDF`}
+      </span>
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-medium text-ink-soft">Spacing</span>
+        <div role="radiogroup" aria-label="Spacing" className="flex rounded-lg border border-line bg-white p-0.5">
+          {DENSITIES.map((d) => (
+            <button
+              key={d.id}
+              role="radio"
+              aria-checked={density === d.id}
+              onClick={() => set((r) => void (r.density = d.id))}
+              className={clsx(
+                "rounded-md px-2.5 py-1 text-xs font-semibold transition",
+                density === d.id ? "bg-crimson text-white" : "text-ink-soft hover:bg-paper hover:text-ink",
+              )}
+            >
+              {d.label}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -26,14 +26,6 @@ export function parseRich(input: string): TextRun[] {
   return runs;
 }
 
-/** Split a textarea value into non-empty trimmed lines (leading bullet chars removed). */
-export function lines(value: string): string[] {
-  return value
-    .split("\n")
-    .map((l) => l.replace(/^\s*[-•●▪–*]\s+/, "").trim())
-    .filter(Boolean);
-}
-
 export interface RichLine {
   /** Main text (may contain **bold** / *italic*) */
   text: string;

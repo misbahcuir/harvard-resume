@@ -1,5 +1,7 @@
 export type TemplateId = "classic" | "scholar" | "garamond" | "academic" | "modern";
 export type PageSize = "LETTER" | "A4";
+/** How tightly the page is set: compact helps fit one page, roomy fills a short resume. */
+export type Density = "compact" | "standard" | "roomy";
 
 export interface PersonalInfo {
   fullName: string;
@@ -67,6 +69,7 @@ export interface Resume {
   name: string;
   templateId: TemplateId;
   pageSize: PageSize;
+  density?: Density;
   personal: PersonalInfo;
   sections: Section[];
   createdAt: number;

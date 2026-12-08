@@ -2,7 +2,6 @@
 
 import { motion } from "framer-motion";
 import {
-  ArrowRight,
   ArrowUpRight,
   Download,
   FileText,
@@ -16,18 +15,14 @@ import {
   Sparkles,
   Upload,
 } from "lucide-react";
-import clsx from "clsx";
-import { useMemo, useState } from "react";
-import { ScaledSheet } from "@/components/resume/ScaledSheet";
+import { useState } from "react";
 import { ImportDialog } from "@/components/ImportDialog";
 import { ConvertSection } from "@/components/landing/ConvertSection";
 import { HeroBuilder } from "@/components/landing/HeroBuilder";
+import { TemplateGallery } from "@/components/landing/TemplateGallery";
 import { SampleResumes } from "@/components/SampleResumes";
-import { SiteFooter } from "@/components/SiteFooter";
 import { StartDialog } from "@/components/StartDialog";
 import { SupportSection } from "@/components/SupportSection";
-import { sampleResume } from "@/lib/sample";
-import { TEMPLATE_LIST } from "@/lib/templates";
 import type { TemplateId } from "@/lib/types";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -37,15 +32,6 @@ const reveal = (delay = 0) => ({
   viewport: { once: true, margin: "-40px" },
   transition: { delay, duration: 0.5, ease },
 });
-
-/** Per-template look for the cards: a tint and who it suits. */
-const TEMPLATE_META: Record<TemplateId, { bestFor: string; tile: string; panel: string; arrow: string }> = {
-  classic: { bestFor: "College & internships", tile: "bg-rose-100 text-rose-700", panel: "from-rose-100 to-rose-50", arrow: "bg-rose-100 text-rose-700" },
-  scholar: { bestFor: "Humanities CV", tile: "bg-amber-100 text-amber-700", panel: "from-amber-100 to-orange-50", arrow: "bg-amber-100 text-amber-700" },
-  garamond: { bestFor: "Social sciences", tile: "bg-violet-100 text-violet-700", panel: "from-violet-100 to-indigo-50", arrow: "bg-violet-100 text-violet-700" },
-  academic: { bestFor: "Sciences & research", tile: "bg-sky-100 text-sky-700", panel: "from-sky-100 to-cyan-50", arrow: "bg-sky-100 text-sky-700" },
-  modern: { bestFor: "Industry jobs", tile: "bg-emerald-100 text-emerald-700", panel: "from-emerald-100 to-teal-50", arrow: "bg-emerald-100 text-emerald-700" },
-};
 
 const STATS = [
   { icon: LayoutTemplate, title: "5 templates", text: "Harvard career-office formats" },
@@ -69,7 +55,6 @@ export function Landing() {
   const [picked, setPicked] = useState<TemplateId | null>(null);
   const [importing, setImporting] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const samples = useMemo(() => Object.fromEntries(TEMPLATE_LIST.map((t) => [t.id, sampleResume(t.id, { stable: true })])), []);
 
   const openWith = (f: File | null) => {
     setFile(f);
@@ -81,60 +66,9 @@ export function Landing() {
       <HeroBuilder onStart={() => setPicked("classic")} />
       <ConvertSection onFile={openWith} />
 
-      {/* ───────────── Templates ───────────── */}
-      <section id="templates" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-6 sm:px-6">
-        <motion.div {...reveal()} className="mb-8 flex flex-col items-center gap-5 text-center md:flex-row md:items-end md:justify-between md:text-left">
-          <div className="max-w-xl">
-            <p className="inline-flex items-center gap-2 rounded-full bg-crimson-soft px-3 py-1 text-xs font-semibold text-crimson">
-              <PenLine size={13} /> Five formats, one editor
-            </p>
-            <h2 className="mt-3 font-hero text-3xl font-bold tracking-[-0.03em] sm:text-4xl">Choose your Harvard-style template</h2>
-            <p className="mt-2 text-ink-soft">
-              From the classic college resume to a full academic CV. Switch templates any time without losing a word.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap justify-center gap-3">
-            <button
-              onClick={() => setPicked("classic")}
-              className="inline-flex h-12 items-center gap-2 rounded-2xl bg-ink px-6 font-semibold text-white transition hover:bg-ink/90 active:scale-[0.98]"
-            >
-              <PenLine size={17} /> Start from the beginning
-            </button>
-          </div>
-        </motion.div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {TEMPLATE_LIST.map((t, i) => {
-            const m = TEMPLATE_META[t.id];
-            return (
-              <motion.button
-                key={t.id}
-                type="button"
-                {...reveal(i * 0.06)}
-                onClick={() => setPicked(t.id)}
-                className="group rounded-2xl border border-line bg-white p-3 text-left shadow-[0_1px_2px_rgb(0_0_0/0.03)] transition hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgb(28_25_23/0.25)]"
-              >
-                <div className="flex items-start gap-3 px-1 pb-3 pt-1">
-                  <span className={clsx("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", m.tile)}>
-                    <FileText size={17} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold leading-tight">{t.name}</span>
-                    <span className="block text-xs leading-snug text-ink-soft">{m.bestFor}</span>
-                  </span>
-                  <span className={clsx("flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition group-hover:rotate-[-45deg]", m.arrow)}>
-                    <ArrowRight size={15} />
-                  </span>
-                </div>
-                <div className={clsx("relative h-44 overflow-hidden rounded-xl bg-gradient-to-br px-5 pt-5", m.panel)}>
-                  <div className="paper-shadow mx-auto w-[82%] origin-top overflow-hidden rounded-sm transition duration-300 group-hover:-translate-y-1.5 group-hover:rotate-[-1.5deg]">
-                    <ScaledSheet resume={samples[t.id]} clip />
-                  </div>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
+      <TemplateGallery onUse={(id) => setPicked(id)} />
 
+      <section className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Stats strip */}
         <motion.div {...reveal(0.1)} className="mt-4 grid grid-cols-2 gap-y-5 rounded-2xl border border-line bg-white px-5 py-5 md:grid-cols-4">
           {STATS.map((s) => (
@@ -170,10 +104,10 @@ export function Landing() {
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-paper text-ink">
                   <f.icon size={18} />
                 </span>
-                <span>
-                  <span className="block font-semibold leading-tight">{f.title}</span>
-                  <span className="block text-xs text-ink-soft">{f.tag}</span>
-                </span>
+                <div>
+                  <h3 className="font-semibold leading-tight">{f.title}</h3>
+                  <p className="text-xs text-ink-soft">{f.tag}</p>
+                </div>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">{f.text}</p>
             </motion.div>
@@ -198,7 +132,6 @@ export function Landing() {
 
       <SampleResumes />
       <SupportSection />
-      <SiteFooter />
 
       <StartDialog templateId={picked} onClose={() => setPicked(null)} />
       <ImportDialog
