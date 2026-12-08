@@ -35,6 +35,8 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [aiEnabled, setAiEnabled] = useState(false);
+  // AI conversions left today for this visitor (the server enforces the limit)
+  const [aiQuota, setAiQuota] = useState<{ remaining: number; perDay: number } | null>(null);
 
   // A file dropped on the landing page's upload card is read straight away.
   const handled = useRef<File | null>(null);
@@ -51,7 +53,10 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
     if (!open || aiEnabled) return;
     fetch("/api/parse-cv")
       .then((r) => (r.ok ? r.json() : { enabled: false }))
-      .then((d: { enabled?: boolean }) => setAiEnabled(!!d.enabled))
+      .then((d: { enabled?: boolean; remaining?: number; perDay?: number }) => {
+        setAiEnabled(!!d.enabled);
+        if (typeof d.remaining === "number" && typeof d.perDay === "number") setAiQuota({ remaining: d.remaining, perDay: d.perDay });
+      })
       .catch(() => setAiEnabled(false));
   }, [open, aiEnabled]);
 
@@ -99,6 +104,7 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
       let personal: Resume["personal"] | null = null;
       let failed = 0;
       let rateLimited = false;
+      let dailyLimit = false;
 
       for (let i = 0; i < chunks.length; i++) {
         setStep({ ...current, ai: "working", aiMessage: chunks.length > 1 ? `Part ${i + 1} of ${chunks.length}` : undefined });
@@ -107,9 +113,15 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: chunks[i].text, headings: chunks[i].headings, continued: i > 0 }),
         });
-        const data = (await res.json().catch(() => ({}))) as { cv?: unknown; error?: string };
+        const data = (await res.json().catch(() => ({}))) as { cv?: unknown; error?: string; remaining?: number; perDay?: number };
+        if (typeof data.remaining === "number") setAiQuota((q) => (q ? { ...q, remaining: data.remaining! } : q));
         if (!res.ok || !data.cv) {
           failed++;
+          if (data.error === "daily_limit") {
+            dailyLimit = true;
+            setAiQuota((q) => (q ? { ...q, remaining: 0 } : q));
+            break;
+          }
           if (data.error === "rate_limited") {
             rateLimited = true;
             break;
@@ -122,7 +134,9 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
       }
 
       if (!aiSections.length) {
-        const aiMessage = rateLimited
+        const aiMessage = dailyLimit
+          ? `You've used today's ${aiQuota?.perDay ?? 5} free AI conversions. Your CV was still read with the standard method below, and AI will be available again tomorrow.`
+          : rateLimited
           ? "The free AI limit has been reached for now. Your CV was still read with the standard method below."
           : "The AI couldn't process this CV right now. Your CV was still read with the standard method below.";
         return setStep({ ...current, ai: "failed", aiMessage });
@@ -268,7 +282,14 @@ export function ImportDialog({ open, onClose, file }: { open: boolean; onClose: 
                               doesn&apos;t train on it.
                             </p>
                             {step.ai === "working" && <p className="mt-2 text-xs text-ink-soft">Long CVs can take up to a minute on the free plan.</p>}
-                            <Button size="sm" className="mt-3" onClick={improveWithAi} disabled={step.ai === "working"}>
+                            {aiQuota && step.ai !== "working" && (
+                              <p className="mt-2 text-xs font-medium text-ink-soft">
+                                {aiQuota.remaining > 0
+                                  ? `${aiQuota.remaining} of ${aiQuota.perDay} free AI conversions left today`
+                                  : `You've used today's ${aiQuota.perDay} free AI conversions. Try again tomorrow.`}
+                              </p>
+                            )}
+                            <Button size="sm" className="mt-3" onClick={improveWithAi} disabled={step.ai === "working" || aiQuota?.remaining === 0}>
                               {step.ai === "working" ? (
                                 <>
                                   <Loader2 size={14} className="animate-spin" /> Improving{step.aiMessage ? `: ${step.aiMessage}` : "…"}

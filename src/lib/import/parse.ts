@@ -39,15 +39,25 @@ const ORG_RE = /\b(?:inc|llc|ltd|corp|company|co\.|group|bank|lab(?:oratory)?|ce
 
 /* ───────────────────────── headings ───────────────────────── */
 
+/** Summary, profile, objective and similar headings. Harvard-style resumes and CVs leave these out. */
+export const SUMMARY_TITLE_RE =
+  /^(?:(?:professional|career|personal|executive|profile|brief) )?(?:summary|profile|objective|overview)(?: of qualifications)?$|^about me$|personal statement|career (?:goal|aim)s?/;
+
+/** Father's name, date of birth, religion… common on South Asian CVs, never on a Harvard-style one. */
+export const PERSONAL_DETAILS_RE = /^personal (?:details|information|info|data|particulars|profile)$/;
+
 const HEADING_RULES: [RegExp, SectionType][] = [
-  [/educat|academic (?:background|history|qualifications)|^qualifications$/, "education"],
-  [/^(?:professional |career )?(?:summary|profile|objective)$|about me|personal statement|^overview$/, "text"],
-  [/publication|presentation|conference|talks?\b|award|honou?rs?\b|fellowship|grant|scholarship|certific|reference|membership|affiliation|course|achievement|expertise|research interests?|works? in progress|patent|exhibition|press|recognition|invited/, "list"],
-  [/skill|technical|languages?|competenc|tools|interests|techniques|technolog|proficienc/, "skills"],
+  [/educat|academic (?:background|history|qualifications?|records?|credentials)|^qualifications?$/, "education"],
+  // Summary-type sections: recognised so they can be left out (Harvard-style resumes have none)
+  [SUMMARY_TITLE_RE, "text"],
+  [PERSONAL_DETAILS_RE, "text"],
+  [/publication|presentation|conference|talks?\b|award|honou?rs?\b|fellowship|grant|scholarship|certific|licen[cs]e|reference|membership|affiliation|course|training|workshop|seminar|achievement|expertise|research interests?|works? in progress|patent|exhibition|press|recognition|invited/, "list"],
+  [/skill|technical|languages?|competenc|tools|interests|hobbies|techniques|technolog|proficienc|additional information/, "skills"],
   [/experience|employment|work|career|intern|research|teaching|leadership|activit|extracurricular|volunteer|service|projects?|positions|involvement|appointments/, "experience"],
 ];
 
-function headingType(text: string): SectionType | null {
+/** Section type a heading implies ("Publications" → list), or null when it isn't a known heading. */
+export function headingType(text: string): SectionType | null {
   const t = text.toLowerCase().replace(/[^a-z& ]+/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.split(" ").length > 6) return null;
   for (const [re, type] of HEADING_RULES) if (re.test(t)) return type;
@@ -61,6 +71,10 @@ function isHeading(line: CvLine): SectionType | "custom" | null {
   const text = line.segments[0].replace(/[:\s]+$/, "");
   if (text.length > 48 || /\d/.test(text) || /[.,;]$/.test(text)) return null;
   const known = headingType(text);
+  const caps = text === text.toUpperCase();
+  // Mixed-case lines that merely contain a heading word are content, not headings:
+  // a degree ("Secondary School Certificate (SSC)") or "Role, Organization" ("Intern, Finance Department").
+  if (known && !caps && (DEGREE_RE.test(text) || /\(/.test(text) || JOB_TITLE_RE.test(text.split(",")[0]) && text.includes(","))) return null;
   if (known) return known;
   const letters = text.replace(/[^A-Za-z]/g, "");
   if (letters.length >= 4 && letters === letters.toUpperCase() && text.split(/\s+/).length <= 5) return "custom";
@@ -420,12 +434,14 @@ function splitBlocks(rawLines: CvLine[]): { headerLines: CvLine[]; preambleLines
  * boundaries. The first piece carries the header (name, contact details).
  */
 export function chunksForAi(rawLines: CvLine[], maxChars = 3500): { text: string; headings: string[] }[] {
-  const { headerLines, preambleLines, blocks } = splitBlocks(rawLines);
+  const { headerLines, blocks } = splitBlocks(rawLines);
   const fmt = (l: CvLine) => (l.bullet ? "• " : "") + l.segments.join(" | ");
   const chunks: { lines: string[]; headings: string[]; size: number }[] = [];
-  let cur = { lines: [...headerLines, ...preambleLines].map(fmt), headings: preambleLines.length ? ["Summary"] : [], size: 0 };
+  // The header goes first; an unlabelled intro paragraph (a summary) is left out, like summary sections below
+  let cur = { lines: headerLines.map(fmt), headings: [] as string[], size: 0 };
   cur.size = cur.lines.join("\n").length;
   for (const b of blocks) {
+    if (b.type === "text") continue; // summary / profile / objective
     const blockLines = [...(b.heading ? [fmt(b.heading)] : []), ...b.lines.map(fmt)];
     const size = blockLines.join("\n").length;
     if (cur.size > 0 && cur.headings.length > 0 && cur.size + size > maxChars) {
@@ -442,15 +458,16 @@ export function chunksForAi(rawLines: CvLine[], maxChars = 3500): { text: string
 
 export function parseCv(rawLines: CvLine[], templateId: TemplateId, fileName: string): { resume: Resume; summary: ImportSummary } {
   const { headerLines, preambleLines, blocks } = splitBlocks(rawLines);
-  const { personal, leftover } = parseHeader(headerLines.slice(0, 6));
-  const preamble = [...leftover, ...headerLines.slice(6).map(text), ...preambleLines.map(text)];
+  const { personal } = parseHeader(headerLines.slice(0, 6));
+  // Used only when the CV has no recognisable headings at all
   const body = [...preambleLines, ...blocks.flatMap((b) => b.lines)];
 
+  // An unlabelled intro paragraph and summary / profile / objective sections are left out:
+  // Harvard-style resumes and CVs don't have one.
   const sections: Section[] = [];
-  if (preamble.length) sections.push({ id: uid(), type: "text", title: "Summary", visible: true, content: preamble.join(" ") });
 
   for (const b of blocks) {
-    if (!b.lines.length) continue;
+    if (!b.lines.length || b.type === "text") continue;
     const base = { id: uid(), title: b.title, visible: true };
     if (b.type === "education") sections.push({ ...base, type: "education", items: groupEntries(b.lines, true).map(toEducation) });
     else if (b.type === "experience") {
@@ -459,7 +476,6 @@ export function parseCv(rawLines: CvLine[], templateId: TemplateId, fileName: st
       sections.push({ ...base, type: "experience", items });
     }
     else if (b.type === "skills") sections.push({ ...base, type: "skills", items: toSkills(b.lines) });
-    else if (b.type === "text") sections.push({ ...base, type: "text", content: b.lines.map(text).join(" ") });
     else sections.push({ ...base, type: "list", items: toList(b.lines) });
   }
 
