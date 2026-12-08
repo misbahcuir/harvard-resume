@@ -8,16 +8,16 @@ export function SiteHeader() {
   const hydrated = useHydrated();
   const count = useResumeStore((s) => s.resumes.length);
   return (
-    <header className="sticky top-0 z-30 border-b border-line/80 bg-white/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-line/80 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-center gap-2 px-4 sm:gap-3 sm:px-6 md:h-16 md:justify-between">
         <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-crimson sm:h-9 sm:w-9 text-white shadow-[0_4px_12px_-4px_rgb(165_28_48/0.6)]">
             <FileText size={18} strokeWidth={2.2} />
           </span>
           <span className="whitespace-nowrap font-hero text-base font-bold tracking-[-0.02em] sm:text-lg">Crimson Resume</span>
         </Link>
-        <nav aria-label="Main" className="flex shrink-0 items-center gap-1.5 text-sm">
-          <Link href="/#templates" className="hidden rounded-xl px-3 py-2 font-medium text-ink-soft transition hover:bg-paper hover:text-ink sm:block">
+        <nav aria-label="Main" className="hidden shrink-0 items-center gap-1.5 text-sm md:flex">
+          <Link href="/#templates" className="rounded-xl px-3 py-2 font-medium text-ink-soft transition hover:bg-paper hover:text-ink">
             Templates
           </Link>
           <Link

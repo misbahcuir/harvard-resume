@@ -31,7 +31,7 @@ export function MobileNav() {
   return (
     <>
       {/* Keeps the last content clear of the fixed bar */}
-      <div className="h-[calc(4.25rem+env(safe-area-inset-bottom))] md:hidden" aria-hidden />
+      <div className="h-[calc(4.25rem+env(safe-area-inset-bottom))] bg-white md:hidden" aria-hidden />
       <InstallPrompt />
       <nav
         aria-label="App"

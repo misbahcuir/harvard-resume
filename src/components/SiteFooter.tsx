@@ -35,7 +35,7 @@ export function SiteFooter() {
             </span>
             <span className="font-hero text-lg font-bold tracking-[-0.02em]">Crimson Resume</span>
           </Link>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink-soft">
+          <p className="mt-4 text-sm leading-relaxed text-ink-soft md:max-w-sm">
             A free resume and CV builder in the Harvard style. Pick one of five templates, build from scratch or convert the CV you
             already have, and download a polished PDF or Word file.
           </p>
@@ -47,7 +47,7 @@ export function SiteFooter() {
             href="https://linkedin.com/in/misbahrumman"
             target="_blank"
             rel="noopener noreferrer"
-            className="group block max-w-sm rounded-2xl border border-line bg-paper/60 p-4 transition hover:-translate-y-0.5 hover:border-crimson/30 hover:bg-white hover:shadow-[0_14px_32px_-18px_rgb(28_25_23/0.3)]"
+            className="group block w-full rounded-2xl border border-line bg-paper/60 p-4 md:max-w-sm transition hover:-translate-y-0.5 hover:border-crimson/30 hover:bg-white hover:shadow-[0_14px_32px_-18px_rgb(28_25_23/0.3)]"
           >
             <div className="flex items-center gap-3">
               <Image
